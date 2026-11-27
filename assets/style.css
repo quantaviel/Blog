@@ -6,7 +6,9 @@ nav a { margin-right: 1rem }
 a { color: #245887 }
 article { min-width: 0; overflow-wrap: anywhere; padding-bottom: clamp(4rem, 12vh, 8rem) }
 article img { max-width: 100%; height: auto }
-pre, math[display=block] { overflow-x: auto }
+pre, .math-scroll { overflow-x: auto }
+.math-scroll { display: block; padding-block: .35em }
+.math-scroll > math { min-width: max-content }
 .reading { display: grid; grid-template-columns: 14rem minmax(0,1fr); gap: 2rem }
 aside { position: sticky; top: 1rem; align-self: start; max-height: 92vh; overflow: auto }
 aside ul { padding-left: 1.3rem }
@@ -16,3 +18,54 @@ input { padding: .55rem; width: min(100%,32rem); font: inherit }
 .neighbors { display: flex; gap: 1rem; justify-content: space-between; border-top: 1px solid #ddd; padding-top: 1rem; margin-top: 2rem }
 .neighbors a { max-width: 48%; margin: 0 }
 .neighbors [rel=next] { margin-left: auto; text-align: right }
+
+article pre {
+  max-width: 100%;
+  padding: .85rem 1rem;
+  background: #f5f7f9;
+  border: 1px solid #d8dfe5;
+  border-radius: .35rem;
+  line-height: 1.5;
+}
+article code { font-family: ui-monospace, monospace; font-size: .9em }
+article :not(pre) > code { background: #f5f7f9; padding: .1em .25em; border-radius: .2em }
+/* Token classes emitted by Pandoc's syntax highlighter. */
+.sourceCode .kw, .sourceCode .cf, .sourceCode .im { color: #71389b; font-weight: bold }
+.sourceCode .st, .sourceCode .ch, .sourceCode .ss, .sourceCode .vs { color: #126238 }
+.sourceCode .dv, .sourceCode .bn, .sourceCode .fl, .sourceCode .cn { color: #964500 }
+.sourceCode .fu, .sourceCode .bu, .sourceCode .dt { color: #175c91 }
+.sourceCode .co, .sourceCode .do { color: #52616a; font-style: italic }
+article table { border-collapse: collapse; }
+article th, article td { padding: .35rem .75rem; border: 1px solid #cbd3da }
+article th { background: #f5f7f9 }
+.table-scroll { overflow-x: auto; margin: 1rem 0 }
+.tables-full-width table { width: 100% }
+.numberSource > code > span > a:first-child::before {
+  content: attr(aria-label);
+  display: inline-block;
+  width: 4ch;
+  margin-right: 1ch;
+  text-align: right;
+  color: #52616a;
+  user-select: none;
+}
+
+/* Equal side columns keep the formula centered independently of the label. */
+.equation[data-number]:not([data-number=""]) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .5em;
+}
+.equation[data-number]:not([data-number=""])::before,
+.equation[data-number]:not([data-number=""])::after {
+  content: "(" attr(data-number) ")";
+  font-family: math;
+  font-style: normal;
+  white-space: nowrap;
+}
+.equation[data-number]::before { visibility: hidden }
+.equation[data-number] > p { min-width: 0; margin: 0 }
+
+.images-centered img { display: block; margin-inline: auto }
+.images-centered figcaption { text-align: center }

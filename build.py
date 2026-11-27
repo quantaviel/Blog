@@ -13,11 +13,22 @@ from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
 CONFIG = json.loads((ROOT / 'site.json').read_text(encoding='utf-8'))
+CODE_OPTIONS = ('--lua-filter', str(ROOT / 'line-numbers.lua')) if CONFIG.get('code_line_numbers', False) else ()
+ARTICLE_CLASSES = []
+if CONFIG.get('table_full_width', False):
+    ARTICLE_CLASSES.append('tables-full-width')
+if CONFIG.get('images_centered', True):
+    ARTICLE_CLASSES.append('images-centered')
+TABLE_CLASS = f' class="{" ".join(ARTICLE_CLASSES)}"'
 SITE_TITLE = escape(CONFIG['title'])
 BASE = os.environ.get('BLOG_BASE_PATH', CONFIG['base_path']).rstrip('/')
 if BASE and (not BASE.startswith('/') or any(part in ('', '.', '..') for part in BASE[1:].split('/'))):
     raise ValueError('base_path 应为空字符串或以 / 开头的站点路径')
 BASE = quote(BASE)
+icon = Path(CONFIG.get('favicon', 'favicon.svg'))
+if icon.is_absolute() or '..' in icon.parts or not (ROOT / 'assets' / icon).is_file():
+    raise ValueError('favicon 应指向 assets 目录内的图标文件')
+ICON_URL = f'{BASE}/assets/{quote(icon.as_posix())}'
 NAV = '<nav>' + ''.join(
     f'<a href="{BASE}/{path}">{label}</a>'
     for path, label in [('', '首页'), ('tags/', '标签'), ('categories/', '分类'),
@@ -49,7 +60,7 @@ class ArticleText(HTMLParser):
 def page(out, path, title, body):
     target = out / path / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SITE_TITLE}</title><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{NAV}</header><main>{body}</main></html>', encoding='utf-8')
+    target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SITE_TITLE}</title><link rel="icon" href="{ICON_URL}"><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{NAV}</header><main>{body}</main></html>', encoding='utf-8')
 
 
 def listing(posts):
@@ -59,7 +70,7 @@ def listing(posts):
 def build(out, temp):
     shutil.copytree(ROOT / 'assets', out / 'assets')
     template = temp / 'post.html'
-    template.write_text(f'<div class="reading"><aside><details open><summary>文章目录</summary>$table-of-contents$</details></aside><article><h1>$title$</h1>$body$</article></div><script src="{BASE}/assets/contents.js"></script>')
+    template.write_text(f'<div class="reading"><aside><details open><summary>文章目录</summary>$table-of-contents$</details></aside><article{TABLE_CLASS}><h1>$title$</h1>$body$</article></div><script src="{BASE}/assets/contents.js"></script>')
     posts = []
     pages = {}
     groups = {key: defaultdict(list) for key in ('tags', 'categories', 'archive')}
@@ -90,7 +101,8 @@ def build(out, temp):
             if names:
                 labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(f'<a href="{BASE}/{key}/#{quote(n, safe="")}">{escape(n)}</a>' for n in names))
         groups['archive'][created[:7]].append(post)
-        body = convert('--to=html5', '--mathml', '--toc', '--toc-depth=6', '--template', str(template))
+        body = convert('--to=html5', '--mathml', '--toc', '--toc-depth=6', '--template', str(template),
+                       '--lua-filter', str(ROOT / 'equation-tags.lua'), *CODE_OPTIONS)
         article = ArticleText()
         article.feed(body)
         post["body"] = " ".join("".join(article.parts).split())

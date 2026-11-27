@@ -1,4 +1,8 @@
 {
   "title": "个人博客",
-  "base_path": ""
+  "base_path": "",
+  "favicon": "favicon.svg",
+  "code_line_numbers": true,
+  "table_full_width": true,
+  "images_centered": true
 }

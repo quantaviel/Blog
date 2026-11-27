@@ -17,6 +17,12 @@
 
     BLOG_BASE_PATH='' python3 build.py
 
+浏览器标签页默认使用 `assets/favicon.svg`。要换成自己的图标，把 SVG、PNG 或 ICO 文件放入 `assets/`，在 `site.json` 中将 `favicon` 设为相对于该目录的文件名（例如 `"favicon": "logo.png"`），然后重新构建。
+
+在 `site.json` 中将 `code_line_numbers` 设为 `true` 可为 Markdown 代码块显示行号，包含纯文本代码块。将 `table_full_width` 设为 `true` 可让表格铺满文章正文宽度。模板当前将两个开关均设为 `true`，设为 `false` 可关闭相应效果，修改后重新构建。宽表格可在正文内横向滚动。
+
+图片默认居中，图注也居中。将 `site.json` 中的 `images_centered` 设为 `false` 可使用图片原来的对齐方式。
+
 ## 添加文章
 
 在 posts 下创建独立目录，目录名构成文章网址。例如 posts/my-first-post/index.md：
@@ -35,6 +41,16 @@ categories: [学习]
 ```
 
 title、date 必填，tags、categories 是可选列表。首页、归档和翻篇导航都使用 date。文章支持可信的原生 HTML，请只构建自己信任的内容。内附三篇示例，可在自己的副本中删除其目录并重新构建。
+
+行间公式默认无编号。要手动编号，在行间公式末尾写 `\tag{1}`。多行公式可用 `aligned`，将 `\tag{1}` 放在 `\end{aligned}` 后。编号显示在正文右边，公式仍然居中。当前支持整块公式末尾的单个 `\tag{...}`，编号内容使用普通文字或数字。
+
+```markdown
+$$
+a^2+b^2=c^2 \tag{1}
+$$
+```
+
+代码块用三个反引号包围，在开头的反引号后写语言名（如 `python`）可启用语法高亮。表格用竖线分列，在分隔行用 `:---`、`:---:`、`---:` 指定左、中、右对齐。完整示例见[博客写作示例](posts/writing-guide/index.md)。
 
 ## 部署
 
@@ -64,8 +80,9 @@ title、date 必填，tags、categories 是可选列表。首页、归档和翻�
 
 ## 项目结构
 
-- site.json 保存站点名称和部署路径。
+- site.json 保存站点名称、部署路径、图标、行号、表格宽度和图片对齐配置。
 - posts/ 保存文章源文件和各自的图片。
 - build.py 负责从 Markdown 生成页面和搜索索引。
-- assets/ 保存样式以及目录和搜索交互脚本。
+- assets/ 保存样式、站点图标以及目录和搜索交互脚本。
+- equation-tags.lua 和 line-numbers.lua 分别处理公式编号和代码行号。
 - public/ 是每次构建重新生成的发布目录，手工修改会在下次构建时丢失。
