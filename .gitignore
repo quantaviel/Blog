@@ -14,3 +14,5 @@ id_ed25519
 *.ppk
 *.p12
 *.pfx
+blog-actions-key
+content_key

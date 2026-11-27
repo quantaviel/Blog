@@ -13,9 +13,9 @@ from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
-CONTENT = Path(os.environ.get('BLOG_CONTENT_DIR', ROOT)).resolve()
+CONTENT = Path(os.environ.get('BLOG_CONTENT_DIR', ROOT / 'examples' / 'content')).resolve()
 OUTPUT = Path(os.environ.get('BLOG_OUTPUT_DIR', ROOT / 'public')).resolve()
-CONFIG = json.loads(Path(os.environ.get('BLOG_CONFIG', ROOT / 'site.json')).read_text(encoding='utf-8'))
+CONFIG = json.loads(Path(os.environ.get('BLOG_CONFIG', ROOT / 'examples' / 'site.json')).read_text(encoding='utf-8'))
 TIMEZONE = ZoneInfo(CONFIG.get('timezone', 'Asia/Shanghai'))
 CODE_OPTIONS = ('--lua-filter', str(ROOT / 'line-numbers.lua')) if CONFIG.get('code_line_numbers', False) else ()
 ARTICLE_CLASSES = []
@@ -94,6 +94,8 @@ def listing(posts):
 
 
 def build(out, temp):
+    if not (CONTENT / 'posts').is_dir():
+        raise ValueError(f'{CONTENT}: 内容仓库缺少 posts/ 目录')
     shutil.copytree(ROOT / 'assets', out / 'assets')
     if CUSTOM_ASSETS != ROOT / 'assets':
         shutil.copytree(CUSTOM_ASSETS, out / 'assets', dirs_exist_ok=True)

@@ -1,99 +1,263 @@
-# Markdown 静态博客模板
+# Markdown 博客生成器
 
-用 Markdown 写文章，构建后得到可直接托管的静态目录。内置中文全文搜索、标签、分类、年月归档和相邻文章导航。公式在构建时转为 MathML，浏览时无需加载公式服务。
+这个仓库维护生成器、样式和部署工具。文章与配图放在独立的内容仓库，日常只需编辑文章并推送。
 
-## 从模板开始
+发布流程为「内容仓库 push → GitHub Actions 发送提交 SHA → 服务器拉取完整内容历史 → 固定版本生成器构建 → 切换站点目录」。生成器更新需要单独升级服务器版本。
 
-复制项目到自己的仓库。如果维护者已将 GitHub 仓库标为 Template repository，也可以用 **Use this template** 创建独立副本。安装 Python 3.9+ 和 Pandoc 3.x，在项目根目录运行：
+支持数学公式、代码高亮与行号、表格、文章目录、标签、分类、创建日期归档、标题与正文搜索、相邻文章导航。
 
-    python3 build.py
-    python3 -m http.server 8000 --bind 127.0.0.1 --directory public
+## 目录
 
-打开 http://127.0.0.1:8000/ 。编辑文章后重新构建，再刷新浏览器。
+| 路径 | 用途 |
+|---|---|
+| build.py、assets/、两个 Lua 文件 | 生成器与阅读样式 |
+| examples/site.json | 站点配置示例 |
+| examples/content/posts/ | 本地渲染示例文章 |
+| templates/content/ | 内容仓库起始文件，包含固定发布工作流 |
+| deploy/publish.py | 服务器拉取、构建及原子发布脚本 |
+| deploy/deploy.example.json | 服务器部署配置示例 |
+| deploy/nginx.conf | Nginx 站点配置示例 |
+| public/ | 本地生成产物，由 Git 忽略 |
 
-## 设置站点
+## 本地预览
 
-在 site.json 中修改 title，它会显示在页头和浏览器标签页。部署在域名根目录时 base_path 留空，部署到 example.org/blog/ 时填 /blog。构建环境变量 BLOG_BASE_PATH 可以覆盖此值，例如本地以域名根目录预览：
+需要 Python 3.9+、Pandoc 3.x，以及用于读取文章历史的 Git。
 
-    BLOG_BASE_PATH='' python3 build.py
+~~~bash
+git clone https://github.com/quantaviel/Blog.git blog-generator
+cd blog-generator
+python3 build.py
+python3 -m http.server 8000 --bind 127.0.0.1 --directory public
+~~~
 
-浏览器标签页默认使用 `assets/favicon.svg`。要换成自己的图标，把 SVG、PNG 或 ICO 文件放入 `assets/`，在 `site.json` 中将 `favicon` 设为相对于该目录的文件名（例如 `"favicon": "logo.png"`），然后重新构建。
+打开 http://127.0.0.1:8000/ 可查看自带示例。预览自己的内容仓库时，使用绝对路径指定内容和配置。
 
-在 `site.json` 中将 `code_line_numbers` 设为 `true` 可为 Markdown 代码块显示行号，包含纯文本代码块。将 `table_full_width` 设为 `true` 可让表格铺满文章正文宽度。模板当前将两个开关均设为 `true`，设为 `false` 可关闭相应效果，修改后重新构建。宽表格可在正文内横向滚动。
+~~~bash
+BLOG_CONTENT_DIR=/path/to/blog-content \
+BLOG_CONFIG=/path/to/site.json \
+python3 build.py
+~~~
 
-图片默认居中，图注也居中。将 `site.json` 中的 `images_centered` 设为 `false` 可使用图片原来的对齐方式。
+修改文章后重新生成并刷新浏览器。构建会替换整个输出目录。本地清理时可删除 public/ 后重新构建。
 
-## 添加文章
+## 创建内容仓库
 
-在 posts 下创建独立目录，目录名构成文章网址。例如 posts/my-first-post/index.md：
+在 GitHub 创建一个空仓库，例如 YOUR_ACCOUNT/blog-content，可以选择私有仓库。将下面命令中的仓库地址替换为自己的值。
 
-```markdown
+~~~bash
+mkdir ../blog-content
+cp -R templates/content/. ../blog-content/
+cd ../blog-content
+git init -b main
+git add .
+git commit -m "Create blog content repository"
+git remote add origin git@github.com:YOUR_ACCOUNT/blog-content.git
+git push -u origin main
+~~~
+
+这时发布开关尚未开启，完成服务器和 Secrets 配置后再启用。内容仓库保留 posts/、README、.gitignore 和 .github/workflows/publish.yml。日常只需修改 posts/。删除 welcome 示例后，至少保留一个 posts/文章目录/index.md，使 Git 能保存 posts/ 目录。
+
+## 文章与日期
+
+每篇文章放在 posts/唯一名称/index.md，图片放在同一目录，使用相对路径引用。
+
+~~~markdown
 ---
 title: 第一篇文章
-date: 2026-01-15
 tags: [笔记, 数学]
 categories: [学习]
 ---
 
-## 一条公式
+## 勾股定理
 
-行内公式 $a^2+b^2=c^2$。配图放在本目录，用 ![说明](figure.png) 引用。
-```
+行内公式 $a^2+b^2=c^2$。
 
-title 必填，tags、categories 是可选列表。date 可省略，此时使用文章首次加入 Git 的作者时间，并按 site.json 中 timezone（默认 Asia/Shanghai）转换为日期。推导需要完整 Git 历史，未提交的新文章应先提交或填写 date。原有显式 date 优先，后续修改正文不会改变归档日期。Git 重命名追踪依赖相似度识别，整体迁移或重写历史前应显式保留旧日期。首页、归档和翻篇导航都使用 date。文章支持可信的原生 HTML，请只构建自己信任的内容。内附三篇示例，可在自己的副本中删除其目录并重新构建。
+![示意图](figure.png)
+~~~
 
-行间公式默认无编号。要手动编号，在行间公式末尾写 `\tag{1}`。多行公式可用 `aligned`，将 `\tag{1}` 放在 `\end{aligned}` 后。编号显示在正文右边，公式仍然居中。当前支持整块公式末尾的单个 `\tag{...}`，编号内容使用普通文字或数字。
+title 必填，tags、categories 为可选列表。date 可以填写 YYYY-MM-DD，也可以省略。
 
-```markdown
+- 显式 date 始终优先，适合迁移旧文章和手动指定创建日期。
+- 省略时使用文章首次加入 Git 的作者时间，按站点 timezone 转为日期。
+- 修改正文不改变首次提交日期，首页、归档、翻篇顺序均使用同一日期。
+- 自动推导需要完整历史。服务器脚本完整克隆仓库，未提交的新文章在本地应先提交或填写 date。
+- Git 对改名的追踪依赖相似度。批量迁移或重写历史前应填写原 date。
+
+代码块使用三个反引号加语言名，例如 python。表格支持左、中、右对齐。公式手动编号使用与 Typora 和 VS Code 数学预览兼容的语法。
+
+~~~markdown
 $$
 a^2+b^2=c^2 \tag{1}
 $$
-```
+~~~
 
-代码块用三个反引号包围，在开头的反引号后写语言名（如 `python`）可启用语法高亮。表格用竖线分列，在分隔行用 `:---`、`:---:`、`---:` 指定左、中、右对齐。完整示例见[博客写作示例](posts/writing-guide/index.md)。
+普通公式默认无编号。多行公式使用 aligned，将整块公式的单个 tag 放在 end{aligned} 后，编号使用普通文字或数字。更多写法见 [示例文章](examples/content/posts/writing-guide/index.md)。文章支持原生 HTML，发布内容会公开展示。
 
-## 部署
+## 站点配置
 
-**GitHub Pages 自动发布**。仓库需要具备 Pages 功能。先在 Settings → Pages 中选择 GitHub Actions，再在 Settings → Secrets and variables → Actions → Variables 中创建仓库变量 PUBLISH_PAGES，值为 true。推送到 main 或手动运行 Publish blog to GitHub Pages 即可发布。若使用其他生产分支，修改 .github/workflows/pages.yml 的分支名。工作流读取 Pages 提供的站点路径，兼容仓库子路径和自定义域名。启用前确认示例及文章都适合公开阅读。
+将 examples/site.json 复制为自己的配置文件。服务器上放在 /etc/blog/site.json，与内容仓库单独维护。
 
-**已有 Nginx 或其他静态主机**。按实际访问路径设置 base_path，运行 python3 build.py，把 public/ 的内容完整同步到该路径对应的独立站点目录。启用 index.html 作为目录首页。每次发布替换该站点的旧产物，以便删除的文章同步下线。服务器只需提供静态文件。
-
-### 自有 Nginx 服务器自动发布
-
-私有仓库可以直接使用这个工作流。GitHub Actions 读取仓库并生成静态文件，通过 SSH 和 rsync 将 `public/` 的内容同步到服务器。服务器只需要 Nginx、SSH 和 rsync。
-
-1. **准备站点目录。** 例如，给博客单独建立 `/var/www/my-blog`，让 SSH 部署用户可写、Nginx 可读，并在对应的 Nginx 站点配置中使用 `root /var/www/my-blog;` 和 `index index.html;`。在该目录内执行 `touch .blog-deploy-target`，确认它专用于发布。工作流只向有此标记的目录同步，并清理其中已从构建产物删除的文件。证书、上传文件和其他站点内容请放在目录之外。
-2. **配置部署密钥。** 在本地生成专用密钥，例如 `ssh-keygen -t ed25519 -f ./blog-deploy-key -N ''`（在仓库外执行）。把公钥加入部署用户的 `~/.ssh/authorized_keys`。该用户只需写入博客目录。用可信渠道核实服务器 SSH 主机公钥，例如向管理员获取主机指纹后，与本机首次连接显示的指纹核对。
-3. **填写仓库配置。** 在 GitHub 的 **Settings → Secrets and variables → Actions** 中，按照下表分别添加 Repository variables 和 Repository secrets。
-
-| 类型 | 名称 | 填写内容 |
+| 字段 | 示例默认值 | 说明 |
 |---|---|---|
-| Variable | `NGINX_HOST` | SSH 公网域名或 IPv4 地址，例如 `blog.example.org` |
-| Variable | `NGINX_PORT` | SSH 端口，可省略，默认 22 |
-| Variable | `NGINX_USER` | 服务器部署用户名 |
-| Variable | `NGINX_DIR` | 服务器上的站点绝对路径，例如 `/var/www/my-blog`。路径段可含英文字母、数字、点、短横线和下划线 |
-| Secret | `NGINX_SSH_KEY` | 部署私钥全文，包括首尾行和换行 |
-| Secret | `NGINX_KNOWN_HOSTS` | 已验证的 OpenSSH known_hosts 记录，例如 `blog.example.org ssh-ed25519 AAAA…`。非默认端口使用 `[blog.example.org]:2222 ssh-ed25519 AAAA…`，填写时替换为完整真实公钥 |
-| Variable | `PUBLISH_NGINX` | 填 `true` 启用工作流 |
+| title | 个人博客 | 页头与浏览器标题中的站点名称 |
+| subtitle | 省略 | 可选页头副标题 |
+| description | 省略 | 可选页面描述元数据 |
+| author | 省略 | 可选作者元数据 |
+| base_path | 空字符串 | 域名根目录留空，子路径使用 /blog |
+| favicon | favicon.svg | 相对于静态资源目录的 SVG、PNG 或 ICO 图标路径 |
+| code_line_numbers | true | 代码块显示行号 |
+| table_full_width | true | 表格铺满正文宽度 |
+| images_centered | true | 图片与图注居中 |
+| timezone | Asia/Shanghai | 首次 Git 提交时间使用的 IANA 时区 |
 
-4. **发布。** 在 `site.json` 中按浏览器访问地址设置 `base_path`。独立域名留空即可。提交后推送到 `main`，或在 Actions 中手动运行 **Publish blog to Nginx**。构建成功后才开始同步，文章更新无需重载 Nginx。其他生产分支可修改 [.github/workflows/nginx.yml](.github/workflows/nginx.yml) 的分支名。仅使用自有服务器时，保持 `PUBLISH_PAGES` 未设置即可。
+| 环境变量 | 默认值 | 用途 |
+|---|---|---|
+| BLOG_CONTENT_DIR | examples/content | 内容仓库目录 |
+| BLOG_CONFIG | examples/site.json | 站点配置 JSON 路径 |
+| BLOG_OUTPUT_DIR | public | 专用于构建产物的目录，构建成功后整体替换 |
+| BLOG_ASSETS_DIR | 生成器 assets | 自定义资源目录，构建时覆盖同名资源 |
+| BLOG_BASE_PATH | 配置中的 base_path | 临时覆盖访问路径 |
 
-## 项目结构
+自定义图标可放到 /etc/blog/assets/logo.png，将 favicon 改为 logo.png。修改服务器上的配置后，可手动运行内容仓库的 Actions 重新发布。日期时区只影响从 Git 自动推导的日期。
 
-- site.json 保存站点名称、部署路径、图标、行号、表格宽度和图片对齐配置。
-- posts/ 保存文章源文件和各自的图片。
-- build.py 负责从 Markdown 生成页面和搜索索引。
-- assets/ 保存样式、站点图标以及目录和搜索交互脚本。
-- equation-tags.lua 和 line-numbers.lua 分别处理公式编号和代码行号。
-- public/ 是每次构建重新生成的发布目录，手工修改会在下次构建时丢失。
+## 配置服务器
 
+发布脚本适用于 Linux，依赖 Git、Python 3.9+ 和 Pandoc 3.x。下面以全新 Ubuntu 24.04 服务器、main 分支、blog.example.com 和 /var/www/blog 为例。替换域名、仓库名和路径后执行。脚本通过 Python 标准库加锁。
 
-## 独立内容仓库
+### 1. 安装生成器和站点配置
 
-生成器可与文章仓库分开维护。通过环境变量指定内容、配置和输出目录。
+~~~bash
+sudo apt-get update
+sudo apt-get install -y git python3 pandoc nginx
+sudo useradd --create-home --shell /bin/bash blog-deploy
+sudo git clone https://github.com/quantaviel/Blog.git /opt/blog-generator
+sudo git -C /opt/blog-generator checkout --detach origin/main
+sudo install -d -m 755 /etc/blog /etc/blog/assets
+sudo cp /opt/blog-generator/examples/site.json /etc/blog/site.json
+sudo cp /opt/blog-generator/deploy/deploy.example.json /etc/blog/deploy.json
+sudo install -d -o blog-deploy -g blog-deploy -m 755 /var/lib/blog
+sudo install -d -o blog-deploy -g blog-deploy -m 700 /home/blog-deploy/.ssh
+~~~
 
-    BLOG_CONTENT_DIR=/path/to/content BLOG_CONFIG=/path/to/site.json BLOG_OUTPUT_DIR=/path/to/output python3 build.py
+安装时的生成器提交已固定。记录 git -C /opt/blog-generator rev-parse HEAD 的结果，以便复现或升级。
 
-内容目录应包含 posts/ 和完整 Git 历史。配置和 assets 由生成器维护，输出目录应专用于构建产物。服务器应在新发布目录构建成功后切换站点链接，生成器版本固定到经过验证的提交。
+编辑 /etc/blog/site.json 和 /etc/blog/deploy.json。
 
-站点配置还支持 subtitle（页头副标题）、description（页面描述）和 author（作者元数据）。可通过 BLOG_ASSETS_DIR 指定自定义图标等静态资源目录，构建时覆盖生成器的同名资源。
+| 部署配置字段 | 含义 |
+|---|---|
+| content_repo | 自己的内容仓库 SSH 地址 |
+| branch | 内容仓库发布分支，默认 main |
+| generator_dir | 固定版本生成器目录 |
+| state_dir | 完整 Git 历史、构建锁和发布版本所在的持久化目录 |
+| site_config | 站点配置文件绝对路径 |
+| assets_dir | 自定义资源目录，省略或留空时使用生成器默认资源 |
+| ssh_key | 服务器读取内容仓库的专用私钥路径 |
+| known_hosts | 已核验的 GitHub SSH 主机记录文件 |
+
+模板中的路径与上述安装命令对应。先修改 content_repo 为自己的仓库地址。仅使用默认图标时，assets_dir 对应的空目录可以保留。
+
+### 2. 授权服务器只读拉取内容仓库
+
+服务器与 GitHub Actions 分别使用自己的密钥。在服务器生成内容仓库读取密钥。
+
+~~~bash
+sudo -u blog-deploy ssh-keygen -t ed25519 -N '' \
+  -C blog-content-readonly -f /home/blog-deploy/.ssh/content_key
+sudo cat /home/blog-deploy/.ssh/content_key.pub
+~~~
+
+把公钥添加到内容仓库的 Settings → Deploy keys，保留只读权限。可以先采集 GitHub 主机记录，再将指纹与官方文档核对，通过后设置文件权限。官方公钥和指纹见 [GitHub SSH 文档](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/githubs-ssh-key-fingerprints)。
+
+~~~bash
+ssh-keyscan -t ed25519 github.com | sudo tee /home/blog-deploy/.ssh/known_hosts >/dev/null
+sudo ssh-keygen -lf /home/blog-deploy/.ssh/known_hosts
+# 与官方指纹核对一致后继续
+sudo chown blog-deploy:blog-deploy /home/blog-deploy/.ssh/known_hosts
+sudo chmod 600 /home/blog-deploy/.ssh/known_hosts
+~~~
+
+### 3. 授权 Actions 调用固定发布命令
+
+在自己电脑上、仓库目录外生成 Actions 登录服务器的密钥。
+
+~~~bash
+ssh-keygen -t ed25519 -N '' -C blog-actions -f ./blog-actions-key
+scp ./blog-actions-key.pub YOUR_ADMIN@YOUR_SERVER:/tmp/blog-actions-key.pub
+~~~
+
+在服务器为新建的 blog-deploy 用户配置该公钥。下面这条记录将登录操作限制为固定脚本，SHA 由脚本校验。
+
+~~~bash
+printf 'restrict,command="/usr/bin/python3 /opt/blog-generator/deploy/publish.py /etc/blog/deploy.json" %s\n' \
+  "$(cat /tmp/blog-actions-key.pub)" \
+  | sudo tee /home/blog-deploy/.ssh/authorized_keys >/dev/null
+sudo chown blog-deploy:blog-deploy /home/blog-deploy/.ssh/authorized_keys
+sudo chmod 600 /home/blog-deploy/.ssh/authorized_keys
+~~~
+
+### 4. 配置 Nginx 和 HTTPS
+
+创建站点链接，并复制 Nginx 示例。
+
+~~~bash
+sudo ln -s /var/lib/blog/current /var/www/blog
+sudo cp /opt/blog-generator/deploy/nginx.conf /etc/nginx/conf.d/blog.conf
+~~~
+
+将配置中的 blog.example.com 改为自己的域名。首次发布后，脚本会生成 /var/lib/blog/current。检查并重载 Nginx。
+
+~~~bash
+sudo nginx -t
+sudo systemctl reload nginx
+~~~
+
+将域名 DNS A/AAAA 记录指向服务器，让 Nginx 能接收公网 80、443 端口，再按服务器的证书管理方式启用 HTTPS。使用 Certbot 时可执行下面的命令，并按提示完成签发，确认自动续期任务可用。
+
+~~~bash
+sudo apt-get install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d blog.example.com --redirect
+sudo systemctl list-timers --all | grep certbot
+~~~
+
+上述 Nginx 示例将博客托管于域名根目录，base_path 应留空。子路径部署还需要让对应 URL 路径映射到生成目录，并调整 Nginx 的 location。
+
+## 配置内容仓库的 Actions
+
+在内容仓库 Settings → Secrets and variables → Actions 中添加以下配置。
+
+| 类型 | 名称 | 内容 |
+|---|---|---|
+| Variable | NGINX_HOST | 服务器公网域名或 IPv4 地址 |
+| Variable | NGINX_PORT | SSH 端口，省略时为 22 |
+| Variable | NGINX_USER | blog-deploy |
+| Variable | PUBLISH_NGINX | true，最后启用 |
+| Secret | NGINX_SSH_KEY | 本机生成的 blog-actions-key 私钥全文 |
+| Secret | NGINX_KNOWN_HOSTS | 已核验的服务器 SSH known_hosts 记录 |
+
+主机记录填写服务器的完整真实公钥。默认端口记录形如 blog.example.com ssh-ed25519 AAAA…，非默认端口形如 [blog.example.com]:2222 ssh-ed25519 AAAA…。通过服务器管理员或可信 SSH 会话核验主机公钥与指纹后填写。
+
+服务器发布目录由 /etc/blog/deploy.json 和 Nginx 配置决定。私钥保存为 Actions Secret，公钥安装在服务器。工作流权限只需 contents: read，内容仓库允许执行 Actions 即可。
+
+启用开关后推送 main，或在 Actions 中手动运行 Publish blog to Nginx。若更改发布分支，需同时修改工作流的 branches 和服务器配置的 branch。
+
+## 验证、维护与恢复
+
+首次发布后检查以下结果。
+
+1. Actions 显示成功，日志包含已发布的提交 SHA。
+2. 打开网站检查名称、图标、文章、图片、公式和搜索。
+3. 添加一篇省略 date 的文章，提交后检查日期；再次修改该文，日期应保持一致。
+4. 修改后推送，即可触发下一次服务器构建。构建期间线上继续使用已发布目录。
+
+脚本使用完整 Git 历史、跨进程锁和独立工作树。构建前后都会检查分支头，过期请求跳过。失败的构建产物会清理，成功的版本保留在 state_dir/releases/，当前线上目录由 state_dir/current 指向。
+
+查看当前发布提交时，先运行 readlink -f /var/lib/blog/current 得到 site 路径，再读取其父目录中的 commit 文件。备份 /etc/blog/、部署密钥和内容仓库。释放磁盘时保留当前版本，再手动清理其他旧发布目录。
+
+升级生成器时，在 /opt/blog-generator 中获取并检出一个经过验证的明确提交，再手动触发内容仓库工作流。回退生成器同样检出旧提交并重新发布。更换内容仓库时，使用新的 state_dir，让完整 Git 历史与仓库保持对应。
+
+本地检查生成器与发布脚本，可执行以下命令。
+
+~~~bash
+python3 build.py
+python3 -m unittest discover -s tests
+~~~

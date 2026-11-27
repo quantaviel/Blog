@@ -1,0 +1,7 @@
+.DS_Store
+.ssh/
+blog-deploy-key
+*.key
+*.pem
+blog-actions-key
+content_key
