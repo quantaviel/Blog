@@ -29,10 +29,16 @@ BASE = os.environ.get('BLOG_BASE_PATH', CONFIG['base_path']).rstrip('/')
 if BASE and (not BASE.startswith('/') or any(part in ('', '.', '..') for part in BASE[1:].split('/'))):
     raise ValueError('base_path 应为空字符串或以 / 开头的站点路径')
 BASE = quote(BASE)
+CUSTOM_ASSETS = Path(os.environ['BLOG_ASSETS_DIR']).resolve() if os.environ.get('BLOG_ASSETS_DIR') else ROOT / 'assets'
 icon = Path(CONFIG.get('favicon', 'favicon.svg'))
-if icon.is_absolute() or '..' in icon.parts or not (ROOT / 'assets' / icon).is_file():
+if icon.is_absolute() or '..' in icon.parts or not any((directory / icon).is_file() for directory in (CUSTOM_ASSETS, ROOT / 'assets')):
     raise ValueError('favicon 应指向 assets 目录内的图标文件')
 ICON_URL = f'{BASE}/assets/{quote(icon.as_posix())}'
+SITE_METADATA = ''.join(
+    f'<meta name="{key}" content="{escape(CONFIG[key], quote=True)}">'
+    for key in ('description', 'author') if CONFIG.get(key)
+)
+SITE_SUBTITLE = f'<p class="meta">{escape(CONFIG["subtitle"])}</p>' if CONFIG.get('subtitle') else ''
 NAV = '<nav>' + ''.join(
     f'<a href="{BASE}/{path}">{label}</a>'
     for path, label in [('', '首页'), ('tags/', '标签'), ('categories/', '分类'),
@@ -80,7 +86,7 @@ def creation_date(src):
 def page(out, path, title, body):
     target = out / path / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SITE_TITLE}</title><link rel="icon" href="{ICON_URL}"><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{NAV}</header><main>{body}</main></html>', encoding='utf-8')
+    target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{SITE_METADATA}<title>{escape(title)} · {SITE_TITLE}</title><link rel="icon" href="{ICON_URL}"><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{SITE_SUBTITLE}{NAV}</header><main>{body}</main></html>', encoding='utf-8')
 
 
 def listing(posts):
@@ -89,6 +95,8 @@ def listing(posts):
 
 def build(out, temp):
     shutil.copytree(ROOT / 'assets', out / 'assets')
+    if CUSTOM_ASSETS != ROOT / 'assets':
+        shutil.copytree(CUSTOM_ASSETS, out / 'assets', dirs_exist_ok=True)
     template = temp / 'post.html'
     template.write_text(f'<div class="reading"><aside><details open><summary>文章目录</summary>$table-of-contents$</details></aside><article{TABLE_CLASS}><h1>$title$</h1>$body$</article></div><script src="{BASE}/assets/contents.js"></script>')
     posts = []

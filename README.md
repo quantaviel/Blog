@@ -95,3 +95,5 @@ $$
     BLOG_CONTENT_DIR=/path/to/content BLOG_CONFIG=/path/to/site.json BLOG_OUTPUT_DIR=/path/to/output python3 build.py
 
 内容目录应包含 posts/ 和完整 Git 历史。配置和 assets 由生成器维护，输出目录应专用于构建产物。服务器应在新发布目录构建成功后切换站点链接，生成器版本固定到经过验证的提交。
+
+站点配置还支持 subtitle（页头副标题）、description（页面描述）和 author（作者元数据）。可通过 BLOG_ASSETS_DIR 指定自定义图标等静态资源目录，构建时覆盖生成器的同名资源。
