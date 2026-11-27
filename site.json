@@ -4,5 +4,6 @@
   "favicon": "favicon.svg",
   "code_line_numbers": true,
   "table_full_width": true,
-  "images_centered": true
+  "images_centered": true,
+  "timezone": "Asia/Shanghai"
 }

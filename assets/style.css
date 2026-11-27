@@ -41,7 +41,8 @@ article th { background: #f5f7f9 }
 .table-scroll { overflow-x: auto; margin: 1rem 0 }
 .tables-full-width table { width: 100% }
 .numberSource > code > span > a:first-child::before {
-  content: attr(aria-label);
+  content: counter(code-line);
+  counter-increment: code-line;
   display: inline-block;
   width: 4ch;
   margin-right: 1ch;
@@ -69,3 +70,5 @@ article th { background: #f5f7f9 }
 
 .images-centered img { display: block; margin-inline: auto }
 .images-centered figcaption { text-align: center }
+
+.numberSource > code { counter-reset: code-line }

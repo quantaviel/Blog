@@ -4,7 +4,8 @@ import os
 import shutil
 import subprocess
 from collections import defaultdict
-from datetime import date
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -12,7 +13,10 @@ from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 ROOT = Path(__file__).resolve().parent
-CONFIG = json.loads((ROOT / 'site.json').read_text(encoding='utf-8'))
+CONTENT = Path(os.environ.get('BLOG_CONTENT_DIR', ROOT)).resolve()
+OUTPUT = Path(os.environ.get('BLOG_OUTPUT_DIR', ROOT / 'public')).resolve()
+CONFIG = json.loads(Path(os.environ.get('BLOG_CONFIG', ROOT / 'site.json')).read_text(encoding='utf-8'))
+TIMEZONE = ZoneInfo(CONFIG.get('timezone', 'Asia/Shanghai'))
 CODE_OPTIONS = ('--lua-filter', str(ROOT / 'line-numbers.lua')) if CONFIG.get('code_line_numbers', False) else ()
 ARTICLE_CLASSES = []
 if CONFIG.get('table_full_width', False):
@@ -57,6 +61,22 @@ class ArticleText(HTMLParser):
             self.parts.append(data)
 
 
+def creation_date(src):
+    shallow = subprocess.check_output(
+        ['git', 'rev-parse', '--is-shallow-repository'], cwd=CONTENT, text=True
+    ).strip()
+    if shallow == 'true':
+        raise ValueError('推导文章日期需要完整 Git 历史，请拉取完整历史')
+    timestamps = subprocess.check_output(
+        ['git', 'log', '--follow', '--diff-filter=A', '--format=%aI', '--',
+         src.relative_to(CONTENT).as_posix()],
+        cwd=CONTENT, text=True,
+    ).splitlines()
+    if not timestamps:
+        raise ValueError(f'{src}: 缺少 date 且尚未提交到 Git')
+    return datetime.fromisoformat(timestamps[-1]).astimezone(TIMEZONE).date().isoformat()
+
+
 def page(out, path, title, body):
     target = out / path / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -74,7 +94,7 @@ def build(out, temp):
     posts = []
     pages = {}
     groups = {key: defaultdict(list) for key in ('tags', 'categories', 'archive')}
-    for src in sorted((ROOT / 'posts').glob('*/index.md')):
+    for src in sorted((CONTENT / 'posts').glob('*/index.md')):
         def convert(*args):
             return subprocess.check_output(['pandoc', str(src), '--from=markdown', *args], text=True)
         doc = json.loads(convert('--to=json'))
@@ -86,7 +106,7 @@ def build(out, temp):
             return subprocess.check_output(['pandoc', '-f', 'json', '-t', 'plain', '--wrap=none'],
                                            input=json.dumps(data), text=True).strip()
         title = plain(meta['title'])
-        created = date.fromisoformat(plain(meta['date'])).isoformat()
+        created = date.fromisoformat(plain(meta['date'])).isoformat() if 'date' in meta else creation_date(src)
         dest = Path('posts') / src.parent.name
         post = dict(title=title, date=created, url=BASE + '/' + quote(dest.as_posix()) + '/', body='')
         posts.append(post)
@@ -132,10 +152,11 @@ def build(out, temp):
 
 
 if __name__ == '__main__':
-    with TemporaryDirectory(dir=ROOT) as directory:
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=OUTPUT.parent) as directory:
         temp = Path(directory)
         build(temp / 'site', temp)
-        output = ROOT / 'public'
+        output = OUTPUT
         if output.exists():
             shutil.rmtree(output)
         (temp / 'site').rename(output)

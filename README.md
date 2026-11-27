@@ -40,7 +40,7 @@ categories: [学习]
 行内公式 $a^2+b^2=c^2$。配图放在本目录，用 ![说明](figure.png) 引用。
 ```
 
-title、date 必填，tags、categories 是可选列表。首页、归档和翻篇导航都使用 date。文章支持可信的原生 HTML，请只构建自己信任的内容。内附三篇示例，可在自己的副本中删除其目录并重新构建。
+title 必填，tags、categories 是可选列表。date 可省略，此时使用文章首次加入 Git 的作者时间，并按 site.json 中 timezone（默认 Asia/Shanghai）转换为日期。推导需要完整 Git 历史，未提交的新文章应先提交或填写 date。原有显式 date 优先，后续修改正文不会改变归档日期。Git 重命名追踪依赖相似度识别，整体迁移或重写历史前应显式保留旧日期。首页、归档和翻篇导航都使用 date。文章支持可信的原生 HTML，请只构建自己信任的内容。内附三篇示例，可在自己的副本中删除其目录并重新构建。
 
 行间公式默认无编号。要手动编号，在行间公式末尾写 `\tag{1}`。多行公式可用 `aligned`，将 `\tag{1}` 放在 `\end{aligned}` 后。编号显示在正文右边，公式仍然居中。当前支持整块公式末尾的单个 `\tag{...}`，编号内容使用普通文字或数字。
 
@@ -86,3 +86,12 @@ $$
 - assets/ 保存样式、站点图标以及目录和搜索交互脚本。
 - equation-tags.lua 和 line-numbers.lua 分别处理公式编号和代码行号。
 - public/ 是每次构建重新生成的发布目录，手工修改会在下次构建时丢失。
+
+
+## 独立内容仓库
+
+生成器可与文章仓库分开维护。通过环境变量指定内容、配置和输出目录。
+
+    BLOG_CONTENT_DIR=/path/to/content BLOG_CONFIG=/path/to/site.json BLOG_OUTPUT_DIR=/path/to/output python3 build.py
+
+内容目录应包含 posts/ 和完整 Git 历史。配置和 assets 由生成器维护，输出目录应专用于构建产物。服务器应在新发布目录构建成功后切换站点链接，生成器版本固定到经过验证的提交。
