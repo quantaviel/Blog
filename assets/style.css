@@ -34,6 +34,21 @@ article pre {
   line-height: 1.5;
 }
 article code { font-family: ui-monospace, monospace; font-size: .9em }
+.code-block { margin: 1rem 0; min-width: 0 }
+.code-block pre { margin: 0 }
+.code-toolbar { display: flex; justify-content: flex-end; padding-bottom: .25rem }
+.code-toolbar button {
+  padding: .2rem .65rem;
+  border: 1px solid #cbd3da;
+  border-radius: .25rem;
+  background: #f5f7f9;
+  color: #245887;
+  font: inherit;
+  font-size: .85em;
+  cursor: pointer;
+}
+.code-toolbar button:hover { background: #e8eef3 }
+.code-toolbar button:focus-visible { outline: 2px solid #245887; outline-offset: 2px }
 article :not(pre) > code { background: #f5f7f9; padding: .1em .25em; border-radius: .2em }
 /* Token classes emitted by Pandoc's syntax highlighter. */
 .sourceCode .kw, .sourceCode .cf, .sourceCode .im { color: #71389b; font-weight: bold }
