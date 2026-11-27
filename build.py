@@ -6,6 +6,7 @@ import subprocess
 from collections import defaultdict
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
+from hashlib import sha256
 from html import escape
 from html.parser import HTMLParser
 from pathlib import Path
@@ -89,6 +90,10 @@ def page(out, path, title, body):
     target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{SITE_METADATA}<title>{escape(title)} · {SITE_TITLE}</title><link rel="icon" href="{ICON_URL}"><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{SITE_SUBTITLE}{NAV}</header><main>{body}</main></html>', encoding='utf-8')
 
 
+def tag_slug(name):
+    return sha256(name.encode('utf-8')).hexdigest()
+
+
 def listing(posts):
     return '<ul>' + ''.join(f'<li><time>{p["date"]}</time>　<a href="{p["url"]}">{escape(p["title"])}</a></li>' for p in posts) + '</ul>'
 
@@ -129,7 +134,11 @@ def build(out, temp):
             for name in names:
                 groups[key][name].append(post)
             if names:
-                labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(f'<a href="{BASE}/{key}/#{quote(n, safe="")}">{escape(n)}</a>' for n in names))
+                links = []
+                for name in names:
+                    href = f'{BASE}/tags/{tag_slug(name)}/' if key == 'tags' else f'{BASE}/categories/#{quote(name, safe="")}'
+                    links.append(f'<a href="{href}">{escape(name)}</a>')
+                labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(links))
         groups['archive'][created[:7]].append(post)
         body = convert('--to=html5', '--mathml', '--toc', '--toc-depth=6', '--template', str(template),
                        '--lua-filter', str(ROOT / 'equation-tags.lua'), *CODE_OPTIONS)
@@ -152,7 +161,20 @@ def build(out, temp):
             body = before + '<nav class="neighbors" aria-label="相邻文章">' + ''.join(links) + '</nav>' + end + after
         page(out, dest, post['title'], body)
     page(out, '', '最近文章', '<h1>最近文章</h1>' + listing(posts))
-    for key, title in [('tags', '标签'), ('categories', '分类'), ('archive', '归档')]:
+    cloud = []
+    largest = max((len(items) for items in groups['tags'].values()), default=1)
+    for name, items in sorted(groups['tags'].items(), key=lambda term: (-len(term[1]), term[0])):
+        slug = tag_slug(name)
+        href = f'{BASE}/tags/{slug}/'
+        size = 1 + 1.4 * len(items) / largest
+        label = escape(f'{name}（{len(items)} 篇文章）', quote=True)
+        cloud.append(f'<a id="{escape(name, quote=True)}" href="{href}" style="font-size:{size:.2f}rem" aria-label="{label}" title="{label}">{escape(name)}</a>')
+        page(out, Path('tags') / slug, f'标签 · {name}',
+             f'<a href="{BASE}/tags/">全部标签</a><h1>标签：{escape(name)}</h1>'
+             + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
+    tag_body = '<nav class="tag-cloud" aria-label="文章标签">' + ''.join(cloud) + '</nav>' if cloud else '<p>暂无标签</p>'
+    page(out, 'tags', '标签', '<h1>标签</h1>' + tag_body)
+    for key, title in [('categories', '分类'), ('archive', '归档')]:
         sections = []
         for name, items in sorted(groups[key].items(), reverse=key == 'archive'):
             sections.append(f'<h2 id="{escape(name)}">{escape(name)}</h2>' + listing(sorted(items, key=lambda p: p['date'], reverse=True)))

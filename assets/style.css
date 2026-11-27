@@ -72,3 +72,15 @@ article th { background: #f5f7f9 }
 .images-centered figcaption { text-align: center }
 
 .numberSource > code { counter-reset: code-line }
+
+.tag-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: .75rem 1.25rem;
+  padding: 2rem 0 4rem;
+  line-height: 1.4;
+}
+.tag-cloud a { max-width: 100%; overflow-wrap: anywhere; text-decoration: none }
+.tag-cloud a:hover, .tag-cloud a:focus-visible { text-decoration: underline }

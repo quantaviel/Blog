@@ -93,6 +93,8 @@ $$
 
 普通公式默认无编号。多行公式使用 aligned，将整块公式的单个 tag 放在 end{aligned} 后，编号使用普通文字或数字。更多写法见 [示例文章](examples/content/posts/writing-guide/index.md)。文章支持原生 HTML，发布内容会公开展示。
 
+标签页以词云展示标签，字号随对应文章数量变化。点击标签可进入该标签的独立文章列表，列表按创建日期倒序排列。文章头部的标签链接也指向对应列表。
+
 ## 站点配置
 
 将 examples/site.json 复制为自己的配置文件。服务器上放在 /etc/blog/site.json，与内容仓库单独维护。
