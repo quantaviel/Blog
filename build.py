@@ -141,8 +141,7 @@ def build(out, temp):
                 labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(links))
         groups['archive'][created[:7]].append(post)
         body = convert('--to=html5', '--katex', '--toc', '--toc-depth=6', '--template', str(template),
-                       '--lua-filter', str(ROOT / 'math.lua'),
-                       '--lua-filter', str(ROOT / 'headings.lua'), *CODE_OPTIONS)
+                       '--lua-filter', str(ROOT / 'math.lua'), *CODE_OPTIONS)
         article = ArticleText()
         article.feed(body)
         post["body"] = " ".join("".join(article.parts).split())
