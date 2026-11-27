@@ -1,0 +1,55 @@
+name: Publish blog to Nginx
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-nginx
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.PUBLISH_NGINX == 'true'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pandoc/actions/setup@v1
+        with:
+          version: 3.8.3
+      - name: Build blog
+        run: python3 build.py
+      - name: Publish static files
+        shell: bash
+        env:
+          HOST: ${{ vars.NGINX_HOST }}
+          PORT: ${{ vars.NGINX_PORT || '22' }}
+          DEPLOY_USER: ${{ vars.NGINX_USER }}
+          DEST: ${{ vars.NGINX_DIR }}
+          PRIVATE_KEY: ${{ secrets.NGINX_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.NGINX_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          : "${HOST:?Missing NGINX_HOST}" "${DEPLOY_USER:?Missing NGINX_USER}" "${DEST:?Missing NGINX_DIR}"
+          : "${PRIVATE_KEY:?Missing NGINX_SSH_KEY}" "${KNOWN_HOSTS:?Missing NGINX_KNOWN_HOSTS}"
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && "$DEPLOY_USER" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_-]*$ ]]
+          [[ "$PORT" =~ ^[0-9]{1,5}$ ]] && (( 10#$PORT > 0 && 10#$PORT <= 65535 )) || exit 1
+          DEST=${DEST%/}
+          [[ "$DEST" =~ ^(/[a-zA-Z0-9._-]+)+$ && ! "$DEST/" =~ /\.\.?/ ]]
+          test -s public/index.html
+          umask 077
+          keys=$(mktemp -d)
+          trap 'rm -rf -- "$keys"' EXIT
+          printf '%s\n' "$PRIVATE_KEY" > "$keys/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$keys/known_hosts"
+          unset PRIVATE_KEY KNOWN_HOSTS
+          export RSYNC_RSH="ssh -p $PORT -i $keys/key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$keys/known_hosts"
+          rsync -rt --delay-updates --delete-delay --exclude='/.blog-deploy-target' \
+            --chmod=Du=rwx,Dgo=rx,Fu=rw,Fgo=r --perms \
+            --rsync-path="test -f '$DEST/.blog-deploy-target' && exec rsync" \
+            public/ "$DEPLOY_USER@$HOST:$DEST/"

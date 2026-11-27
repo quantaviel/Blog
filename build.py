@@ -1,0 +1,129 @@
+"""Build the static blog using Pandoc and Python 3.9+."""
+import json
+import os
+import shutil
+import subprocess
+from collections import defaultdict
+from datetime import date
+from html import escape
+from html.parser import HTMLParser
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from urllib.parse import quote
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = json.loads((ROOT / 'site.json').read_text(encoding='utf-8'))
+SITE_TITLE = escape(CONFIG['title'])
+BASE = os.environ.get('BLOG_BASE_PATH', CONFIG['base_path']).rstrip('/')
+if BASE and (not BASE.startswith('/') or any(part in ('', '.', '..') for part in BASE[1:].split('/'))):
+    raise ValueError('base_path 应为空字符串或以 / 开头的站点路径')
+BASE = quote(BASE)
+NAV = '<nav>' + ''.join(
+    f'<a href="{BASE}/{path}">{label}</a>'
+    for path, label in [('', '首页'), ('tags/', '标签'), ('categories/', '分类'),
+                        ('archive/', '归档'), ('search/', '搜索')]
+) + '</nav>'
+
+
+class ArticleText(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.in_article = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'article':
+            self.in_article = True
+
+    def handle_endtag(self, tag):
+        if tag == 'article':
+            self.in_article = False
+        elif self.in_article and tag in ('p', 'li', 'div', 'br'):
+            self.parts.append(' ')
+
+    def handle_data(self, data):
+        if self.in_article:
+            self.parts.append(data)
+
+
+def page(out, path, title, body):
+    target = out / path / 'index.html'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{escape(title)} · {SITE_TITLE}</title><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{NAV}</header><main>{body}</main></html>', encoding='utf-8')
+
+
+def listing(posts):
+    return '<ul>' + ''.join(f'<li><time>{p["date"]}</time>　<a href="{p["url"]}">{escape(p["title"])}</a></li>' for p in posts) + '</ul>'
+
+
+def build(out, temp):
+    shutil.copytree(ROOT / 'assets', out / 'assets')
+    template = temp / 'post.html'
+    template.write_text(f'<div class="reading"><aside><details open><summary>文章目录</summary>$table-of-contents$</details></aside><article><h1>$title$</h1>$body$</article></div><script src="{BASE}/assets/contents.js"></script>')
+    posts = []
+    pages = {}
+    groups = {key: defaultdict(list) for key in ('tags', 'categories', 'archive')}
+    for src in sorted((ROOT / 'posts').glob('*/index.md')):
+        def convert(*args):
+            return subprocess.check_output(['pandoc', str(src), '--from=markdown', *args], text=True)
+        doc = json.loads(convert('--to=json'))
+        meta = doc['meta']
+        # Ask Pandoc to stringify metadata so formatted titles retain their text.
+        def plain(value):
+            data = {'pandoc-api-version': doc['pandoc-api-version'], 'meta': {},
+                    'blocks': [{'t': 'Plain', 'c': value['c']}]}
+            return subprocess.check_output(['pandoc', '-f', 'json', '-t', 'plain', '--wrap=none'],
+                                           input=json.dumps(data), text=True).strip()
+        title = plain(meta['title'])
+        created = date.fromisoformat(plain(meta['date'])).isoformat()
+        dest = Path('posts') / src.parent.name
+        post = dict(title=title, date=created, url=BASE + '/' + quote(dest.as_posix()) + '/', body='')
+        posts.append(post)
+        labels = []
+        for key in ('tags', 'categories'):
+            values = meta.get(key, {'t': 'MetaList', 'c': []})
+            if values['t'] != 'MetaList':
+                raise ValueError(f'{src}: {key} 应为列表')
+            names = list(dict.fromkeys(map(plain, values['c'])))
+            for name in names:
+                groups[key][name].append(post)
+            if names:
+                labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(f'<a href="{BASE}/{key}/#{quote(n, safe="")}">{escape(n)}</a>' for n in names))
+        groups['archive'][created[:7]].append(post)
+        body = convert('--to=html5', '--mathml', '--toc', '--toc-depth=6', '--template', str(template))
+        article = ArticleText()
+        article.feed(body)
+        post["body"] = " ".join("".join(article.parts).split())
+        body = body.replace('</h1>', '</h1><p class="meta">' + ' · '.join([created, *labels]) + '</p>', 1)
+        shutil.copytree(src.parent, out / dest, ignore=lambda path, files: ['index.md'] if Path(path) == src.parent else [])
+        pages[post["url"]] = (dest, body)
+    posts.sort(key=lambda p: p['date'], reverse=True)
+    for i, post in enumerate(posts):
+        dest, body = pages.pop(post['url'])
+        links = []
+        for j, rel, label in [(i + 1, 'prev', '上一篇'), (i - 1, 'next', '下一篇')]:
+            if 0 <= j < len(posts):
+                neighbor = posts[j]
+                links.append(f'<a rel="{rel}" href="{neighbor["url"]}">{label}：{escape(neighbor["title"])}</a>')
+        if links:
+            before, end, after = body.rpartition('</article>')
+            body = before + '<nav class="neighbors" aria-label="相邻文章">' + ''.join(links) + '</nav>' + end + after
+        page(out, dest, post['title'], body)
+    page(out, '', '最近文章', '<h1>最近文章</h1>' + listing(posts))
+    for key, title in [('tags', '标签'), ('categories', '分类'), ('archive', '归档')]:
+        sections = []
+        for name, items in sorted(groups[key].items(), reverse=key == 'archive'):
+            sections.append(f'<h2 id="{escape(name)}">{escape(name)}</h2>' + listing(sorted(items, key=lambda p: p['date'], reverse=True)))
+        page(out, key, title, f'<h1>{title}</h1>' + ''.join(sections))
+    page(out, 'search', '搜索', f'<h1>搜索</h1><label>搜索标题和正文<br><input type="search"></label><p id="status" role="status"></p><ul id="results"></ul><script src="{BASE}/assets/search.js"></script>')
+    (out / 'search.json').write_text(json.dumps(posts, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    with TemporaryDirectory(dir=ROOT) as directory:
+        temp = Path(directory)
+        build(temp / 'site', temp)
+        output = ROOT / 'public'
+        if output.exists():
+            shutil.rmtree(output)
+        (temp / 'site').rename(output)

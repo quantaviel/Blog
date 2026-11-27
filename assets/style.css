@@ -1,0 +1,18 @@
+* { box-sizing: border-box }
+body { margin: 0; color: #242728; font: 17px/1.7 system-ui,sans-serif }
+header, main { max-width: 68rem; margin: auto; padding: 1rem }
+header { border-bottom: 1px solid #ddd }
+nav a { margin-right: 1rem }
+a { color: #245887 }
+article { min-width: 0; overflow-wrap: anywhere; padding-bottom: clamp(4rem, 12vh, 8rem) }
+article img { max-width: 100%; height: auto }
+pre, math[display=block] { overflow-x: auto }
+.reading { display: grid; grid-template-columns: 14rem minmax(0,1fr); gap: 2rem }
+aside { position: sticky; top: 1rem; align-self: start; max-height: 92vh; overflow: auto }
+aside ul { padding-left: 1.3rem }
+time, .meta { color: #555; font-size: .9em }
+input { padding: .55rem; width: min(100%,32rem); font: inherit }
+@media(max-width:700px) { .reading { display:block } aside { position:static; max-height:none } }
+.neighbors { display: flex; gap: 1rem; justify-content: space-between; border-top: 1px solid #ddd; padding-top: 1rem; margin-top: 2rem }
+.neighbors a { max-width: 48%; margin: 0 }
+.neighbors [rel=next] { margin-left: auto; text-align: right }

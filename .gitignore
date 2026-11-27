@@ -1,0 +1,16 @@
+/public/
+__pycache__/
+.DS_Store
+
+# Local SSH credentials and private key containers
+.ssh/
+blog-deploy-key
+id_rsa
+id_dsa
+id_ecdsa
+id_ed25519
+*.pem
+*.key
+*.ppk
+*.p12
+*.pfx
