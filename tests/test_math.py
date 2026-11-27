@@ -48,7 +48,7 @@ class MathTest(unittest.TestCase):
                 + r"行内 $O(m\sqrt{n})$。" + "\n\n"
                 + "$$\n" + r"\sqrt{\frac{a}{b}} \tag{1}" + "\n$$\n\n"
                 + "$$\n" + r"\begin{aligned}f(x)&=\begin{cases}1&x>0\\0&x\le0\end{cases}\end{aligned}"
-                + "\n$$\n", encoding="utf-8",
+                + "\n$$\n\n$$\n" + r"\begin{align}x&=1\\y&=2\end{align}" + "\n$$\n", encoding="utf-8",
             )
             env = dict(os.environ, BLOG_CONTENT_DIR=str(root / "content"),
                        BLOG_OUTPUT_DIR=str(root / "output"), BLOG_BASE_PATH="/journal")
@@ -62,7 +62,7 @@ class MathTest(unittest.TestCase):
             self.assertIn('/journal/assets/vendor/katex/katex.min.css', html)
             formulas = Formulas()
             formulas.feed(html)
-            self.assertEqual(len(formulas.items), 3)
+            self.assertEqual(len(formulas.items), 4)
             script = r"""
 const katex = require(process.argv[1]);
 const formulas = JSON.parse(require('fs').readFileSync(0, 'utf8'));
@@ -72,6 +72,7 @@ const rendered = formulas.map(f => katex.renderToString(f.tex, {
 if (!/class="[^"]*\bsqrt\b[^"]*"/.test(rendered[0])) throw Error('Missing radical');
 if (rendered[0].includes('class="katex-tag"')) throw Error('Unexpected automatic tag');
 if (!rendered[1].includes('class="katex-tag"')) throw Error('Missing manual tag');
+if (rendered[3].includes('class="katex-tag"')) throw Error('Unexpected align numbering');
 if (rendered.some(html => html.includes('katex-error'))) throw Error('Invalid math');
 """
             result = subprocess.run(

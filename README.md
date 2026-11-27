@@ -10,7 +10,7 @@
 
 | 路径 | 用途 |
 |---|---|
-| build.py、assets/、line-numbers.lua | 生成器与阅读样式 |
+| build.py、assets/、math.lua、line-numbers.lua | 生成器与阅读样式 |
 | examples/site.json | 站点配置示例 |
 | examples/content/posts/ | 本地渲染示例文章 |
 | templates/content/ | 内容仓库起始文件，包含固定发布工作流 |
