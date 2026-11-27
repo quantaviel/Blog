@@ -44,7 +44,7 @@ article code { font-family: ui-monospace, monospace; font-size: .9em }
   padding: .2rem .65rem;
   border: 1px solid transparent;
   border-radius: .25rem;
-  background: rgba(36, 39, 40, .04);
+  background: transparent;
   color: transparent;
   font: inherit;
   font-size: .85em;
