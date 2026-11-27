@@ -1,4 +1,4 @@
-"""Check tag navigation, punctuation-safe URLs, and subpath deployment."""
+"""Check tag/category navigation, safe URLs, and subpath deployment."""
 import json
 import os
 import subprocess
@@ -35,6 +35,7 @@ class TagNavigationTest(unittest.TestCase):
                 folder.mkdir(parents=True)
                 (folder / "index.md").write_text(
                     f"---\ntitle: {title}\ndate: {created}\ntags: "
+                    + json.dumps(tags, ensure_ascii=False) + "\ncategories: "
                     + json.dumps(tags, ensure_ascii=False) + "\n---\n正文",
                     encoding="utf-8",
                 )
@@ -66,7 +67,25 @@ class TagNavigationTest(unittest.TestCase):
                             self.assertLess(detail.index("较新文章"), detail.index("较早文章"))
                         else:
                             self.assertNotIn("较新文章", detail)
+                    links = Links()
+                    category_index = (output / "categories" / "index.html").read_text()
+                    links.feed(category_index)
+                    categories = {item["id"]: item for item in links.items if "id" in item}
+                    self.assertEqual(set(categories), {"数学", "../", "C++/C#"})
+                    self.assertNotIn("较早文章", category_index)
+                    self.assertNotIn("较新文章", category_index)
+                    for name, category in categories.items():
+                        relative = urlsplit(category["href"]).path[len(base):].lstrip("/")
+                        detail = (output / relative / "index.html").read_text()
+                        self.assertIn("全部分类", detail)
+                        self.assertIn("较早文章", detail)
+                        if name == "数学":
+                            self.assertLess(detail.index("较新文章"), detail.index("较早文章"))
+                        else:
+                            self.assertNotIn("较新文章", detail)
                     article = (output / "posts" / "old" / "index.html").read_text()
+                    for category in categories.values():
+                        self.assertIn(f'href="{category["href"]}"', article)
                     for tag in tags.values():
                         self.assertIn(f'href="{tag["href"]}"', article)
 

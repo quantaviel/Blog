@@ -90,7 +90,7 @@ def page(out, path, title, body):
     target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{SITE_METADATA}<title>{escape(title)} · {SITE_TITLE}</title><link rel="icon" href="{ICON_URL}"><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{SITE_SUBTITLE}{NAV}</header><main>{body}</main></html>', encoding='utf-8')
 
 
-def tag_slug(name):
+def term_slug(name):
     return sha256(name.encode('utf-8')).hexdigest()
 
 
@@ -136,7 +136,7 @@ def build(out, temp):
             if names:
                 links = []
                 for name in names:
-                    href = f'{BASE}/tags/{tag_slug(name)}/' if key == 'tags' else f'{BASE}/categories/#{quote(name, safe="")}'
+                    href = f'{BASE}/{key}/{term_slug(name)}/'
                     links.append(f'<a href="{href}">{escape(name)}</a>')
                 labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(links))
         groups['archive'][created[:7]].append(post)
@@ -164,7 +164,7 @@ def build(out, temp):
     cloud = []
     largest = max((len(items) for items in groups['tags'].values()), default=1)
     for name, items in sorted(groups['tags'].items(), key=lambda term: (-len(term[1]), term[0])):
-        slug = tag_slug(name)
+        slug = term_slug(name)
         href = f'{BASE}/tags/{slug}/'
         size = 1 + 1.4 * len(items) / largest
         label = escape(f'{name}（{len(items)} 篇文章）', quote=True)
@@ -174,11 +174,19 @@ def build(out, temp):
              + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
     tag_body = '<nav class="tag-cloud" aria-label="文章标签">' + ''.join(cloud) + '</nav>' if cloud else '<p>暂无标签</p>'
     page(out, 'tags', '标签', '<h1>标签</h1>' + tag_body)
-    for key, title in [('categories', '分类'), ('archive', '归档')]:
-        sections = []
-        for name, items in sorted(groups[key].items(), reverse=key == 'archive'):
-            sections.append(f'<h2 id="{escape(name)}">{escape(name)}</h2>' + listing(sorted(items, key=lambda p: p['date'], reverse=True)))
-        page(out, key, title, f'<h1>{title}</h1>' + ''.join(sections))
+    categories = []
+    for name, items in sorted(groups['categories'].items()):
+        slug = term_slug(name)
+        categories.append(f'<li><a id="{escape(name, quote=True)}" href="{BASE}/categories/{slug}/">{escape(name)}</a> <span class="meta">（{len(items)} 篇文章）</span></li>')
+        page(out, Path('categories') / slug, f'分类 · {name}',
+             f'<a href="{BASE}/categories/">全部分类</a><h1>分类：{escape(name)}</h1>'
+             + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
+    category_body = '<ul>' + ''.join(categories) + '</ul>' if categories else '<p>暂无分类</p>'
+    page(out, 'categories', '分类', '<h1>分类</h1>' + category_body)
+    sections = []
+    for name, items in sorted(groups['archive'].items(), reverse=True):
+        sections.append(f'<h2 id="{escape(name)}">{escape(name)}</h2>' + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
+    page(out, 'archive', '归档', '<h1>归档</h1>' + ''.join(sections))
     page(out, 'search', '搜索', f'<h1>搜索</h1><label>搜索标题和正文<br><input type="search"></label><p id="status" role="status"></p><ul id="results"></ul><script src="{BASE}/assets/search.js"></script>')
     (out / 'search.json').write_text(json.dumps(posts, ensure_ascii=False))
 
