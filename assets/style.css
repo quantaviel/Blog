@@ -6,9 +6,7 @@ nav a { margin-right: 1rem }
 a { color: #245887 }
 article { min-width: 0; overflow-wrap: anywhere; padding-bottom: clamp(4rem, 12vh, 8rem) }
 article img { max-width: 100%; height: auto }
-pre, .math-scroll { overflow-x: auto }
-.math-scroll { display: block; padding-block: .35em }
-.math-scroll > math { min-width: max-content }
+pre { overflow-x: auto }
 .reading { display: grid; grid-template-columns: 14rem minmax(0,1fr); gap: 2rem }
 aside { position: sticky; top: 1rem; align-self: start; max-height: 92vh; overflow: auto }
 aside ul { padding-left: 1.3rem }
@@ -51,23 +49,6 @@ article th { background: #f5f7f9 }
   user-select: none;
 }
 
-/* Equal side columns keep the formula centered independently of the label. */
-.equation[data-number]:not([data-number=""]) {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: .5em;
-}
-.equation[data-number]:not([data-number=""])::before,
-.equation[data-number]:not([data-number=""])::after {
-  content: "(" attr(data-number) ")";
-  font-family: math;
-  font-style: normal;
-  white-space: nowrap;
-}
-.equation[data-number]::before { visibility: hidden }
-.equation[data-number] > p { min-width: 0; margin: 0 }
-
 .images-centered img { display: block; margin-inline: auto }
 .images-centered figcaption { text-align: center }
 
@@ -84,3 +65,5 @@ article th { background: #f5f7f9 }
 }
 .tag-cloud a { max-width: 100%; overflow-wrap: anywhere; text-decoration: none }
 .tag-cloud a:hover, .tag-cloud a:focus-visible { text-decoration: underline }
+
+.math.display { display: block; max-width: 100%; overflow-x: auto; padding-block: .35em }

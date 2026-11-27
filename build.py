@@ -87,7 +87,7 @@ def creation_date(src):
 def page(out, path, title, body):
     target = out / path / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{SITE_METADATA}<title>{escape(title)} · {SITE_TITLE}</title><link rel="icon" href="{ICON_URL}"><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{SITE_SUBTITLE}{NAV}</header><main>{body}</main></html>', encoding='utf-8')
+    target.write_text(f'<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{SITE_METADATA}<title>{escape(title)} · {SITE_TITLE}</title><link rel="icon" href="{ICON_URL}"><link rel="stylesheet" href="{BASE}/assets/vendor/katex/katex.min.css"><link rel="stylesheet" href="{BASE}/assets/style.css"><header><strong>{SITE_TITLE}</strong>{SITE_SUBTITLE}{NAV}</header><main>{body}</main></html>', encoding='utf-8')
 
 
 def term_slug(name):
@@ -105,7 +105,7 @@ def build(out, temp):
     if CUSTOM_ASSETS != ROOT / 'assets':
         shutil.copytree(CUSTOM_ASSETS, out / 'assets', dirs_exist_ok=True)
     template = temp / 'post.html'
-    template.write_text(f'<div class="reading"><aside><details open><summary>文章目录</summary>$table-of-contents$</details></aside><article{TABLE_CLASS}><h1>$title$</h1>$body$</article></div><script src="{BASE}/assets/contents.js"></script>')
+    template.write_text(f'<div class="reading"><aside><details open><summary>文章目录</summary>$table-of-contents$</details></aside><article{TABLE_CLASS}><h1>$title$</h1>$body$</article></div><script defer src="{BASE}/assets/vendor/katex/katex.min.js"></script><script defer src="{BASE}/assets/math.js"></script><script src="{BASE}/assets/contents.js"></script>')
     posts = []
     pages = {}
     groups = {key: defaultdict(list) for key in ('tags', 'categories', 'archive')}
@@ -140,8 +140,8 @@ def build(out, temp):
                     links.append(f'<a href="{href}">{escape(name)}</a>')
                 labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(links))
         groups['archive'][created[:7]].append(post)
-        body = convert('--to=html5', '--mathml', '--toc', '--toc-depth=6', '--template', str(template),
-                       '--lua-filter', str(ROOT / 'equation-tags.lua'), *CODE_OPTIONS)
+        body = convert('--to=html5', '--katex', '--toc', '--toc-depth=6', '--template', str(template),
+                       *CODE_OPTIONS)
         article = ArticleText()
         article.feed(body)
         post["body"] = " ".join("".join(article.parts).split())

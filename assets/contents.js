@@ -12,10 +12,3 @@ for (const table of document.querySelectorAll('article table')) {
   table.before(wrapper);
   wrapper.append(table);
 }
-
-for (const formula of document.querySelectorAll('article math[display="block"]')) {
-  const wrapper = document.createElement('span');
-  wrapper.className = 'math-scroll';
-  formula.before(wrapper);
-  wrapper.append(formula);
-}

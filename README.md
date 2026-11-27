@@ -10,7 +10,7 @@
 
 | 路径 | 用途 |
 |---|---|
-| build.py、assets/、两个 Lua 文件 | 生成器与阅读样式 |
+| build.py、assets/、line-numbers.lua | 生成器与阅读样式 |
 | examples/site.json | 站点配置示例 |
 | examples/content/posts/ | 本地渲染示例文章 |
 | templates/content/ | 内容仓库起始文件，包含固定发布工作流 |
@@ -91,7 +91,7 @@ a^2+b^2=c^2 \tag{1}
 $$
 ~~~
 
-普通公式默认无编号。多行公式使用 aligned，将整块公式的单个 tag 放在 end{aligned} 后，编号使用普通文字或数字。更多写法见 [示例文章](examples/content/posts/writing-guide/index.md)。文章支持原生 HTML，发布内容会公开展示。
+普通公式默认无编号。多行公式使用 aligned，将整块公式的 tag 放在 end{aligned} 后。公式由随网站提供的 KaTeX 0.19.1 脚本和字体渲染，支持原生 tag 编号，公式居中、编号靠右。构建服务器继续只需 Python、Git 和 Pandoc。更多写法见 [示例文章](examples/content/posts/writing-guide/index.md)。文章支持原生 HTML，发布内容会公开展示。
 
 标签页以词云展示标签，字号随对应文章数量变化。点击标签可进入该标签的独立文章列表，列表按创建日期倒序排列。文章头部的标签链接也指向对应列表。
 
