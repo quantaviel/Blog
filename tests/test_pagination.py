@@ -1,0 +1,84 @@
+"""Verify page boundaries, complete coverage, and subpath navigation."""
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.links = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == 'a':
+            self.links.append(dict(attrs))
+
+
+class PaginationTest(unittest.TestCase):
+    def test_boundaries_and_coverage(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for number in range(11):
+                post = root / 'content' / 'posts' / f'post-{number:02}'
+                post.mkdir(parents=True)
+                (post / 'index.md').write_text(
+                    f'---\ntitle: 文章{number}\ndate: 2024-01-{number + 1:02}\n'
+                    'tags: [共同标签]\ncategories: [共同分类]\n---\n正文', encoding='utf-8')
+            for size, base in [(None, ''), (4, '/journal'), (11, '')]:
+                with self.subTest(size=size, base=base):
+                    config = json.loads((ROOT / 'examples/site.json').read_text())
+                    config.pop('posts_per_page', None)
+                    if size is not None:
+                        config['posts_per_page'] = size
+                    config_path = root / 'site.json'
+                    config_path.write_text(json.dumps(config))
+                    output = root / 'output'
+                    env = dict(os.environ, BLOG_CONTENT_DIR=str(root / 'content'),
+                               BLOG_CONFIG=str(config_path), BLOG_OUTPUT_DIR=str(output),
+                               BLOG_BASE_PATH=base)
+                    env.pop('BLOG_ASSETS_DIR', None)
+                    subprocess.run([sys.executable, str(ROOT / 'build.py')],
+                                   env=env, check=True, capture_output=True)
+                    tag = next((output / 'tags').glob('*/index.html')).parent.relative_to(output)
+                    category = next((output / 'categories').glob('*/index.html')).parent.relative_to(output)
+                    for start in [Path('.'), Path('archive'), tag, category]:
+                        current = start
+                        seen = []
+                        previous = None
+                        while True:
+                            parser = Links()
+                            parser.feed((output / current / 'index.html').read_text())
+                            articles = [a['href'] for a in parser.links
+                                        if a['href'].startswith(base + '/posts/')]
+                            self.assertLessEqual(len(articles), size or 10)
+                            self.assertGreater(len(articles), 0)
+                            seen.extend(articles)
+                            prev = next((a['href'] for a in parser.links if a.get('rel') == 'prev'), None)
+                            self.assertEqual(prev, previous)
+                            following = next((a['href'] for a in parser.links if a.get('rel') == 'next'), None)
+                            if not following:
+                                break
+                            relative = current.as_posix()
+                            previous = base + '/' + (relative + '/' if relative != '.' else '')
+                            current = Path(following[len(base):].strip('/'))
+                        self.assertEqual(seen, [base + f'/posts/post-{n:02}/' for n in reversed(range(11))])
+                    search = (output / 'search/index.html').read_text()
+                    self.assertIn(f'data-page-size="{size or 10}"', search)
+            for invalid in [0, -1, True, '10']:
+                config['posts_per_page'] = invalid
+                config_path.write_text(json.dumps(config))
+                result = subprocess.run([sys.executable, str(ROOT / 'build.py')],
+                                        env=env, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn('posts_per_page', result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -28,6 +28,10 @@ input { padding: .55rem; width: min(100%,32rem); font: inherit }
 .post-tags a { display: inline-block; padding: .1rem .5rem; border: 1px solid #cbd3da; border-radius: .2rem; background: #f5f7f9; font-size: .8em; text-decoration: none }
 .post-tags a:hover, .post-tags a:focus-visible { background: #e8eef3; text-decoration: underline }
 .post-description { margin: .5rem 0 0; min-height: 1.7em; color: #555; overflow-wrap: anywhere }
+.pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1rem; margin: 2rem 0 }
+.pagination:empty { display: none }
+.pagination a { margin: 0 }
+.pagination button { padding: .35rem .7rem; border: 1px solid #cbd3da; border-radius: .2rem; background: #f5f7f9; color: #245887; font: inherit; cursor: pointer }
 @media(max-width:480px) { .post-list > li { grid-template-columns: 5.5rem minmax(0,1fr); gap: .5rem } }
 @media(max-width:700px) { .reading { display:block } aside { position:static; max-height:none } }
 .neighbors { display: flex; gap: 1rem; justify-content: space-between; border-top: 1px solid #ddd; padding-top: 1rem; margin-top: 2rem }

@@ -17,6 +17,9 @@ ROOT = Path(__file__).resolve().parent
 CONTENT = Path(os.environ.get('BLOG_CONTENT_DIR', ROOT / 'examples' / 'content')).resolve()
 OUTPUT = Path(os.environ.get('BLOG_OUTPUT_DIR', ROOT / 'public')).resolve()
 CONFIG = json.loads(Path(os.environ.get('BLOG_CONFIG', ROOT / 'examples' / 'site.json')).read_text(encoding='utf-8'))
+PAGE_SIZE = CONFIG.get('posts_per_page', 10)
+if type(PAGE_SIZE) is not int or PAGE_SIZE < 1:
+    raise ValueError('posts_per_page 应为正整数')
 TIMEZONE = ZoneInfo(CONFIG.get('timezone', 'Asia/Shanghai'))
 CODE_OPTIONS = ('--lua-filter', str(ROOT / 'line-numbers.lua')) if CONFIG.get('code_line_numbers', False) else ()
 ARTICLE_CLASSES = []
@@ -110,6 +113,37 @@ def listing(posts):
     return '<ul class="post-list">' + ''.join(items) + '</ul>'
 
 
+def archive_listing(posts):
+    months = defaultdict(list)
+    for post in posts:
+        months[post['date'][:7]].append(post)
+    return ''.join(f'<h2 id="{month}">{month}</h2>' + listing(items)
+                   for month, items in months.items())
+
+
+def paginated_listing(out, path, title, intro, posts, render=listing):
+    path = Path(path)
+    total = max(1, (len(posts) + PAGE_SIZE - 1) // PAGE_SIZE)
+    def location(number):
+        return path if number == 1 else path / 'page' / str(number)
+    def href(number):
+        relative = location(number).as_posix()
+        if relative == '.':
+            relative = ''
+        return BASE + '/' + (relative + '/' if relative else '')
+    for number in range(1, total + 1):
+        navigation = []
+        if total > 1:
+            if number > 1:
+                navigation.append(f'<a rel="prev" href="{href(number - 1)}">上一页</a>')
+            navigation.append(f'<span aria-current="page">第 {number} / {total} 页</span>')
+            if number < total:
+                navigation.append(f'<a rel="next" href="{href(number + 1)}">下一页</a>')
+        pager = '<nav class="pagination" aria-label="文章分页">' + ''.join(navigation) + '</nav>' if navigation else ''
+        page(out, location(number), title, intro
+             + render(posts[(number - 1) * PAGE_SIZE:number * PAGE_SIZE]) + pager)
+
+
 def build(out, temp):
     if not (CONTENT / 'posts').is_dir():
         raise ValueError(f'{CONTENT}: 内容仓库缺少 posts/ 目录')
@@ -120,7 +154,7 @@ def build(out, temp):
     template.write_text(f'<div class="reading"><aside><details open><summary>文章目录</summary>$table-of-contents$</details></aside><article{TABLE_CLASS}><h1>$title$</h1>$body$</article></div><script defer src="{BASE}/assets/vendor/katex/katex.min.js"></script><script defer src="{BASE}/assets/math.js"></script><script src="{BASE}/assets/contents.js"></script>')
     posts = []
     pages = {}
-    groups = {key: defaultdict(list) for key in ('tags', 'categories', 'archive')}
+    groups = {key: defaultdict(list) for key in ('tags', 'categories')}
     for src in sorted((CONTENT / 'posts').glob('*/index.md')):
         def convert(*args):
             return subprocess.check_output(['pandoc', str(src), '--from=markdown', *args], text=True)
@@ -155,7 +189,6 @@ def build(out, temp):
                     href = f'{BASE}/{key}/{term_slug(name)}/'
                     links.append(f'<a href="{href}">{escape(name)}</a>')
                 labels.append(('标签' if key == 'tags' else '分类') + '：' + '、'.join(links))
-        groups['archive'][created[:7]].append(post)
         body = convert('--to=html5', '--katex', '--toc', '--toc-depth=6', '--template', str(template),
                        '--lua-filter', str(ROOT / 'math.lua'), *CODE_OPTIONS)
         article = ArticleText()
@@ -176,7 +209,7 @@ def build(out, temp):
             before, end, after = body.rpartition('</article>')
             body = before + '<nav class="neighbors" aria-label="相邻文章">' + ''.join(links) + '</nav>' + end + after
         page(out, dest, post['title'], body)
-    page(out, '', '最近文章', '<h1>最近文章</h1>' + listing(posts))
+    paginated_listing(out, '', '最近文章', '<h1>最近文章</h1>', posts)
     cloud = []
     largest = max((len(items) for items in groups['tags'].values()), default=1)
     for name, items in sorted(groups['tags'].items(), key=lambda term: (-len(term[1]), term[0])):
@@ -185,25 +218,22 @@ def build(out, temp):
         size = 1 + 1.4 * len(items) / largest
         label = escape(f'{name}（{len(items)} 篇文章）', quote=True)
         cloud.append(f'<a id="{escape(name, quote=True)}" href="{href}" style="font-size:{size:.2f}rem" aria-label="{label}" title="{label}">{escape(name)}</a>')
-        page(out, Path('tags') / slug, f'标签 · {name}',
-             f'<a href="{BASE}/tags/">全部标签</a><h1>标签：{escape(name)}</h1>'
-             + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
+        paginated_listing(out, Path('tags') / slug, f'标签 · {name}',
+             f'<a href="{BASE}/tags/">全部标签</a><h1>标签：{escape(name)}</h1>',
+             sorted(items, key=lambda post: post['date'], reverse=True))
     tag_body = '<nav class="tag-cloud" aria-label="文章标签">' + ''.join(cloud) + '</nav>' if cloud else '<p>暂无标签</p>'
     page(out, 'tags', '标签', '<h1>标签</h1>' + tag_body)
     categories = []
     for name, items in sorted(groups['categories'].items()):
         slug = term_slug(name)
         categories.append(f'<li><a id="{escape(name, quote=True)}" href="{BASE}/categories/{slug}/">{escape(name)}</a> <span class="meta">（{len(items)} 篇文章）</span></li>')
-        page(out, Path('categories') / slug, f'分类 · {name}',
-             f'<a href="{BASE}/categories/">全部分类</a><h1>分类：{escape(name)}</h1>'
-             + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
+        paginated_listing(out, Path('categories') / slug, f'分类 · {name}',
+             f'<a href="{BASE}/categories/">全部分类</a><h1>分类：{escape(name)}</h1>',
+             sorted(items, key=lambda post: post['date'], reverse=True))
     category_body = '<ul>' + ''.join(categories) + '</ul>' if categories else '<p>暂无分类</p>'
     page(out, 'categories', '分类', '<h1>分类</h1>' + category_body)
-    sections = []
-    for name, items in sorted(groups['archive'].items(), reverse=True):
-        sections.append(f'<h2 id="{escape(name)}">{escape(name)}</h2>' + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
-    page(out, 'archive', '归档', '<h1>归档</h1>' + ''.join(sections))
-    page(out, 'search', '搜索', f'<h1>搜索</h1><label>搜索标题和正文<br><input type="search"></label><p id="status" role="status"></p><ul id="results" class="post-list"></ul><template id="search-posts">{listing(posts)}</template><script src="{BASE}/assets/search.js"></script>')
+    paginated_listing(out, 'archive', '归档', '<h1>归档</h1>', posts, archive_listing)
+    page(out, 'search', '搜索', f'<h1>搜索</h1><label>搜索标题和正文<br><input type="search"></label><p id="status" role="status"></p><ul id="results" class="post-list" data-page-size="{PAGE_SIZE}"></ul><nav id="search-pagination" class="pagination" aria-label="文章分页"></nav><template id="search-posts">{listing(posts)}</template><script src="{BASE}/assets/search.js"></script>')
     (out / 'search.json').write_text(json.dumps(posts, ensure_ascii=False))
 
 
