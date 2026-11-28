@@ -111,6 +111,24 @@ class PublicationTest(unittest.TestCase):
                                       "welcome" / "index.html").read_text())
         self.assertFalse(list(self.state.glob("checkout-*")))
 
+    def test_theme_switch_and_invalid_selection(self):
+        self.publish(self.first)
+        original = (self.state / "current").resolve()
+        routes = {p.relative_to(original) for p in original.rglob("index.html")}
+        config = json.loads(self.site.read_text())
+        config["theme"] = "journal"
+        self.site.write_text(json.dumps(config))
+        self.publish(self.first)
+        current = (self.state / "current").resolve()
+        self.assertNotEqual(current, original)
+        self.assertEqual({p.relative_to(current) for p in current.rglob("index.html")}, routes)
+        self.assertIn('data-theme="journal"', (current / "index.html").read_text())
+        self.assertEqual((current / "search.json").read_bytes(), (original / "search.json").read_bytes())
+        config["theme"] = "missing"
+        self.site.write_text(json.dumps(config))
+        self.publish(self.first, success=False)
+        self.assertEqual((self.state / "current").resolve(), current)
+
     def test_concurrent_requests(self):
         first = self.start_publish(self.first)
         second = self.start_publish(self.first)

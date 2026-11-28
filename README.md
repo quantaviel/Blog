@@ -11,7 +11,9 @@
 
 | 路径 | 用途 |
 |---|---|
-| build.py、assets/、math.lua、line-numbers.lua | 生成器与阅读样式 |
+| build.py、assets/、math.lua、line-numbers.lua | 生成器与共用功能资源 |
+| themes/ | 主题模板与样式 |
+| requirements.txt | Python 模板依赖 |
 | examples/site.json | 站点配置示例 |
 | examples/content/posts/ | 本地渲染示例文章 |
 | templates/content/ | 内容仓库起始文件，包含固定发布工作流 |
@@ -22,11 +24,14 @@
 
 ## 本地预览
 
-需要 Python 3.9+、Pandoc 3.x，以及用于读取文章历史的 Git。
+需要 Python 3.9+、Pandoc 3.x、Jinja2，以及用于读取文章历史的 Git。
 
 ~~~bash
 git clone https://github.com/quantaviel/Blog.git blog-generator
 cd blog-generator
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 python3 build.py
 python3 -m http.server 8000 --bind 127.0.0.1 --directory public
 ~~~
@@ -97,7 +102,7 @@ a^2+b^2=c^2 \tag{1}
 $$
 ~~~
 
-普通公式默认无编号。多行公式使用 aligned，将整块公式的 tag 放在 end{aligned} 后。公式由随网站提供的 KaTeX 0.19.1 脚本和字体渲染，支持原生 tag 编号，公式居中、编号靠右。构建服务器继续只需 Python、Git 和 Pandoc。更多写法见 [示例文章](examples/content/posts/writing-guide/index.md)。文章支持原生 HTML，发布内容会公开展示。
+普通公式默认无编号。多行公式使用 aligned，将整块公式的 tag 放在 end{aligned} 后。公式由随网站提供的 KaTeX 0.19.1 脚本和字体渲染，支持原生 tag 编号，公式居中、编号靠右。构建服务器需要 Python（含 Jinja2）、Git 和 Pandoc。更多写法见 [示例文章](examples/content/posts/writing-guide/index.md)。文章支持原生 HTML，发布内容会公开展示。
 
 标签页以词云展示标签，字号随对应文章数量变化。点击标签可进入该标签的独立文章列表，列表按创建日期倒序排列。文章头部的标签链接也指向对应列表。
 
@@ -113,6 +118,7 @@ $$
 | subtitle | 省略 | 可选页头副标题 |
 | description | 省略 | 可选页面描述元数据 |
 | author | 省略 | 可选作者元数据 |
+| theme | default | 构建时选择 themes/ 下的主题，可选 default、journal |
 | base_path | 空字符串 | 域名根目录留空，子路径使用 /blog |
 | posts_per_page | 10 | 所有文章列表每页显示的篇数，必须为正整数；省略时默认 10 |
 | favicon | favicon.svg | 相对于静态资源目录的 SVG、PNG 或 ICO 图标路径 |
@@ -126,20 +132,52 @@ $$
 | BLOG_CONTENT_DIR | examples/content | 内容仓库目录 |
 | BLOG_CONFIG | examples/site.json | 站点配置 JSON 路径 |
 | BLOG_OUTPUT_DIR | public | 专用于构建产物的目录，构建成功后整体替换 |
-| BLOG_ASSETS_DIR | 生成器 assets | 自定义资源目录，构建时覆盖同名资源 |
+| BLOG_ASSETS_DIR | 生成器 assets | 自定义资源目录，构建时覆盖 assets/ 同名资源；其中 style.css 在主题样式后加载 |
 | BLOG_BASE_PATH | 配置中的 base_path | 临时覆盖访问路径 |
 
 自定义图标可放到 /etc/blog/assets/logo.png，将 favicon 改为 logo.png。修改服务器上的配置后，可手动运行内容仓库的 Actions 重新发布。日期时区只影响从 Git 自动推导的日期。
 
+## 切换与开发主题
+
+在站点配置中设置 `"theme": "default"` 或 `"theme": "journal"`，然后重新构建。省略 theme 时使用 default，未知名称或缺少必需模板会使构建失败，已有输出保持不变。
+
+- **default**：保留原有顶部导航、按日期排列的文章列表和正文左侧目录。
+- **journal**：桌面端左侧站点导航、双列文章卡片和正文右侧目录；较窄屏幕目录放到正文上方，手机上导航和文章列表改为纵向布局。
+
+主题不改变文章内容格式、URL、排序、分页规则和搜索索引。服务器修改 `/etc/blog/site.json` 后，重新触发已有发布流程即可切换；首次升级须先安装 Jinja2 并升级固定的生成器版本。主题随生成器一起版本化，内容仓库无需增加文件。
+
+每套主题为 `themes/<名称>/templates/` 与 `themes/<名称>/assets/`。主题名使用小写字母开头的小写字母、数字或连字符。复制一套完整主题开发即可；没有跨主题继承、模板回退或 Python 插件入口。主题资源输出到 `/theme/`（自动带 base_path），共用脚本和 KaTeX 输出到 `/assets/`。站点自定义 `style.css` 作为额外样式在主题之后加载，不再替代整份默认主题样式。
+
+模板统一使用 Jinja2，普通字段自动转义；仅 Pandoc 生成的标题 HTML、正文 HTML 和目录 HTML 作为可信 HTML 传入。文章本身支持原生 HTML，应只发布可信内容。模板分工如下：
+
+| 模板 | 职责与页面数据 |
+|---|---|
+| base.html | 公共页面外壳；site、base、icon_url、theme_url、navigation、title、custom_style |
+| post.html | 文章页；post、rendered_title、body、toc、terms、neighbors、article_classes |
+| listing.html | 首页和标签／分类文章列表；posts、back、pagination |
+| archive.html | 按月份分组的归档；months、pagination |
+| terms.html | 标签词云或分类入口；kind、terms（名称、URL、数量、字号） |
+| search.html | 搜索表单、结果容器及候选卡片；posts、page_size |
+| cards.html | 文章卡片宏，供列表、归档和搜索复用 |
+| pagination.html | 核心算好的分页控件数据，包括 URL、当前页、禁用状态与省略标记 |
+
+核心负责所有文章处理和链接计算，主题只渲染数据。共用脚本使用以下 DOM 约定，调整布局时须保留：
+
+- 文章容器 `data-article`：公式、表格滚动和代码复制的作用范围。
+- 目录 `<details data-contents>`：控制手机折叠；无目录时可以省略。
+- 搜索输入 `data-search-input`；结果 `#results`，并设置 `data-page-size`。
+- 搜索状态 `#status`、分页 `#search-pagination`、候选模板 `template#search-posts`。
+- 每个候选卡片根元素设置 `data-post-url`，值为对应文章 URL；结果容器须能容纳相同卡片结构。
+
 ## 配置服务器
 
-发布脚本适用于 Linux，依赖 Git、Python 3.9+ 和 Pandoc 3.x。下面以全新 Ubuntu 24.04 服务器、main 分支、blog.example.com 和 /var/www/blog 为例。替换域名、仓库名和路径后执行。脚本通过 Python 标准库加锁。
+发布脚本适用于 Linux，依赖 Git、Python 3.9+、Jinja2 和 Pandoc 3.x。下面以全新 Ubuntu 24.04 服务器、main 分支、blog.example.com 和 /var/www/blog 为例。替换域名、仓库名和路径后执行。脚本通过 Python 标准库加锁。
 
 ### 1. 安装生成器和站点配置
 
 ~~~bash
 sudo apt-get update
-sudo apt-get install -y git python3 pandoc nginx
+sudo apt-get install -y git python3 python3-jinja2 pandoc nginx
 sudo useradd --create-home --shell /bin/bash blog-deploy
 sudo git clone https://github.com/quantaviel/Blog.git /opt/blog-generator
 sudo git -C /opt/blog-generator checkout --detach origin/main
@@ -264,7 +302,7 @@ sudo systemctl list-timers --all | grep certbot
 
 查看当前发布提交时，先运行 readlink -f /var/lib/blog/current 得到 site 路径，再读取其父目录中的 commit 文件。备份 /etc/blog/、部署密钥和内容仓库。释放磁盘时保留当前版本，再手动清理其他旧发布目录。
 
-升级生成器时，在 /opt/blog-generator 中获取并检出一个经过验证的明确提交，再手动触发内容仓库工作流。回退生成器同样检出旧提交并重新发布。更换内容仓库时，使用新的 state_dir，让完整 Git 历史与仓库保持对应。
+升级生成器前确保 Python 依赖已安装（Ubuntu 可使用 `sudo apt-get install -y python3-jinja2`；虚拟环境使用 `python -m pip install -r requirements.txt`）。发布脚本与构建使用同一 Python 解释器。升级生成器时，在 /opt/blog-generator 中获取并检出一个经过验证的明确提交，再手动触发内容仓库工作流。回退生成器同样检出旧提交并重新发布。更换内容仓库时，使用新的 state_dir，让完整 Git 历史与仓库保持对应。
 
 本地检查生成器与发布脚本，可执行以下命令。
 

@@ -1,19 +1,19 @@
 const narrow = window.matchMedia('(max-width: 700px)');
-const contents = document.querySelector('aside details');
+const contents = document.querySelector('[data-contents]');
 function fitContents() {
-  contents.open = !narrow.matches;
+  if (contents) contents.open = !narrow.matches;
 }
 fitContents();
 narrow.addEventListener('change', fitContents);
 
-for (const table of document.querySelectorAll('article table')) {
+for (const table of document.querySelectorAll('[data-article] table')) {
   const wrapper = document.createElement('div');
   wrapper.className = 'table-scroll';
   table.before(wrapper);
   wrapper.append(table);
 }
 
-for (const code of document.querySelectorAll('article pre > code')) {
+for (const code of document.querySelectorAll('[data-article] pre > code')) {
   const pre = code.parentElement;
   const wrapper = document.createElement('div');
   wrapper.className = 'code-block';

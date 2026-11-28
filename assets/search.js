@@ -1,11 +1,11 @@
-const field = document.querySelector('input');
+const field = document.querySelector('[data-search-input]');
 const results = document.querySelector('#results');
 const statusLine = document.querySelector('#status');
 const pagination = document.querySelector('#search-pagination');
 const pageSize = Number(results.dataset.pageSize);
 const cards = new Map(
-  [...document.querySelector('#search-posts').content.querySelectorAll('li')]
-    .map(item => [item.querySelector('h2 a').getAttribute('href'), item])
+  [...document.querySelector('#search-posts').content.querySelectorAll('[data-post-url]')]
+    .map(item => [item.dataset.postUrl, item])
 );
 let index;
 let matches = [];

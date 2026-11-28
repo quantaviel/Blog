@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+{% for key in ('description', 'author') %}
+{% if site.get(key) %}<meta name="{{ key }}" content="{{ site[key] }}">{% endif %}
+{% endfor %}
+<title>{{ title }} · {{ site.title }}</title>
+<link rel="icon" href="{{ icon_url }}">
+<link rel="stylesheet" href="{{ base }}/assets/vendor/katex/katex.min.css">
+<link rel="stylesheet" href="{{ theme_url }}/style.css">
+{% if custom_style %}<link rel="stylesheet" href="{{ base }}/assets/style.css">{% endif %}
+</head>
+<body data-theme="{{ theme }}">
+<header><strong>{{ site.title }}</strong>{% if site.get('subtitle') %}<p class="meta">{{ site.subtitle }}</p>{% endif %}
+<nav aria-label="站点导航">{% for item in navigation %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}</nav>
+</header>
+<main>{% block content %}{% endblock %}</main>
+{% block scripts %}{% endblock %}
+</body>
+</html>

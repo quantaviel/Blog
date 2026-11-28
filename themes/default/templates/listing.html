@@ -1,0 +1,8 @@
+{% extends 'base.html' %}
+{% from 'cards.html' import cards %}
+{% block content %}
+{% if back %}<a href="{{ back.url }}">{{ back.label }}</a>{% endif %}
+<h1>{{ title }}</h1>
+<ul class="post-list">{{ cards(posts) }}</ul>
+{% include 'pagination.html' %}
+{% endblock %}

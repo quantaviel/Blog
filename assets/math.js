@@ -1,5 +1,5 @@
 const macros = {};
-for (const formula of document.querySelectorAll('article .math')) {
+for (const formula of document.querySelectorAll('[data-article] .math')) {
   katex.render(formula.textContent, formula, {
     displayMode: formula.classList.contains('display'),
     output: 'htmlAndMathml',

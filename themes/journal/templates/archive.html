@@ -1,0 +1,7 @@
+{% extends 'base.html' %}
+{% from 'cards.html' import cards %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% for month, items in months.items() %}<h2 id="{{ month }}">{{ month }}</h2><ul class="post-list">{{ cards(items) }}</ul>{% endfor %}
+{% include 'pagination.html' %}
+{% endblock %}
