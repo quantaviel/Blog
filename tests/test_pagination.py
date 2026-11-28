@@ -52,9 +52,28 @@ class PaginationTest(unittest.TestCase):
                         current = start
                         seen = []
                         previous = None
+                        number = 1
                         while True:
                             parser = Links()
                             parser.feed((output / current / 'index.html').read_text())
+                            total = (11 + (size or 10) - 1) // (size or 10)
+                            numbered = [a for a in parser.links if a.get('aria-label', '').startswith('第 ')]
+                            if total > 1:
+                                self.assertEqual([a['aria-label'] for a in numbered],
+                                                 [f'第 {n} 页' for n in range(1, total + 1)])
+                                self.assertEqual([a['aria-label'] for a in numbered if a.get('aria-current') == 'page'],
+                                                 [f'第 {number} 页'])
+                                last = next((a for a in parser.links if a.get('aria-label') == '最后一页'), None)
+                                first = next((a for a in parser.links if a.get('aria-label') == '第一页'), None)
+                                self.assertEqual(first is not None, number > 1)
+                                self.assertEqual(last is not None, number < total)
+                                for n, link in enumerate(numbered, 1):
+                                    destination = start if n == 1 else start / 'page' / str(n)
+                                    relative_path = destination.as_posix()
+                                    expected = base + '/' + (relative_path + '/' if relative_path != '.' else '')
+                                    self.assertEqual(link['href'], expected)
+                            else:
+                                self.assertFalse(numbered)
                             articles = [a['href'] for a in parser.links
                                         if a['href'].startswith(base + '/posts/')]
                             self.assertLessEqual(len(articles), size or 10)
@@ -68,6 +87,7 @@ class PaginationTest(unittest.TestCase):
                             relative = current.as_posix()
                             previous = base + '/' + (relative + '/' if relative != '.' else '')
                             current = Path(following[len(base):].strip('/'))
+                            number += 1
                         self.assertEqual(seen, [base + f'/posts/post-{n:02}/' for n in reversed(range(11))])
                     search = (output / 'search/index.html').read_text()
                     self.assertIn(f'data-page-size="{size or 10}"', search)

@@ -134,11 +134,18 @@ def paginated_listing(out, path, title, intro, posts, render=listing):
     for number in range(1, total + 1):
         navigation = []
         if total > 1:
-            if number > 1:
-                navigation.append(f'<a rel="prev" href="{href(number - 1)}">上一页</a>')
-            navigation.append(f'<span aria-current="page">第 {number} / {total} 页</span>')
-            if number < total:
-                navigation.append(f'<a rel="next" href="{href(number + 1)}">下一页</a>')
+            def control(label, symbol, target, enabled, rel=''):
+                if not enabled:
+                    return f'<span aria-label="{label}" aria-disabled="true">{escape(symbol)}</span>'
+                relation = f' rel="{rel}"' if rel else ''
+                return f'<a aria-label="{label}"{relation} href="{href(target)}">{escape(symbol)}</a>'
+            navigation.append(control('第一页', '<<', 1, number > 1))
+            navigation.append(control('上一页', '<', number - 1, number > 1, 'prev'))
+            for target in range(1, total + 1):
+                current = ' aria-current="page"' if target == number else ''
+                navigation.append(f'<a aria-label="第 {target} 页"{current} href="{href(target)}">{target}</a>')
+            navigation.append(control('下一页', '>', number + 1, number < total, 'next'))
+            navigation.append(control('最后一页', '>>', total, number < total))
         pager = '<nav class="pagination" aria-label="文章分页">' + ''.join(navigation) + '</nav>' if navigation else ''
         page(out, location(number), title, intro
              + render(posts[(number - 1) * PAGE_SIZE:number * PAGE_SIZE]) + pager)

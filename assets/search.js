@@ -15,22 +15,26 @@ function showPage(number) {
     .map(post => cards.get(post.url)));
   pagination.replaceChildren();
   if (total <= 1) return;
-  function button(label, target) {
+  function button(label, symbol, target, disabled = false) {
     const control = document.createElement('button');
     control.type = 'button';
-    control.textContent = label;
+    control.textContent = symbol;
+    control.setAttribute('aria-label', label);
+    control.disabled = disabled;
+    if (target === number && symbol === String(target)) control.setAttribute('aria-current', 'page');
     control.addEventListener('click', () => {
       showPage(target);
       statusLine.scrollIntoView({block: 'start'});
     });
     return control;
   }
-  if (number > 1) pagination.append(button('上一页', number - 1));
-  const current = document.createElement('span');
-  current.setAttribute('aria-current', 'page');
-  current.textContent = `第 ${number} / ${total} 页`;
-  pagination.append(current);
-  if (number < total) pagination.append(button('下一页', number + 1));
+  pagination.append(button('第一页', '<<', 1, number === 1));
+  pagination.append(button('上一页', '<', number - 1, number === 1));
+  for (let target = 1; target <= total; target++) {
+    pagination.append(button(`第 ${target} 页`, String(target), target));
+  }
+  pagination.append(button('下一页', '>', number + 1, number === total));
+  pagination.append(button('最后一页', '>>', total, number === total));
 }
 async function search() {
   const query = field.value.trim().toLowerCase();
