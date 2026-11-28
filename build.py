@@ -95,10 +95,6 @@ def term_slug(name):
 
 
 def listing(posts):
-    return '<ul>' + ''.join(f'<li><time>{p["date"]}</time>　<a href="{p["url"]}">{escape(p["title"])}</a></li>' for p in posts) + '</ul>'
-
-
-def home_listing(posts):
     items = []
     for post in posts:
         tags = ''.join(
@@ -108,10 +104,10 @@ def home_listing(posts):
         items.append(
             f'<li><time datetime="{post["date"]}">{post["date"]}</time><div>'
             f'<h2><a href="{post["url"]}">{escape(post["title"])}</a></h2>'
-            f'<div class="home-tags">{tags}</div>'
-            f'<p class="home-description">{escape(post["description"])}</p></div></li>'
+            f'<div class="post-tags">{tags}</div>'
+            f'<p class="post-description">{escape(post["description"])}</p></div></li>'
         )
-    return '<ul class="home-posts">' + ''.join(items) + '</ul>'
+    return '<ul class="post-list">' + ''.join(items) + '</ul>'
 
 
 def build(out, temp):
@@ -180,7 +176,7 @@ def build(out, temp):
             before, end, after = body.rpartition('</article>')
             body = before + '<nav class="neighbors" aria-label="相邻文章">' + ''.join(links) + '</nav>' + end + after
         page(out, dest, post['title'], body)
-    page(out, '', '最近文章', '<h1>最近文章</h1>' + home_listing(posts))
+    page(out, '', '最近文章', '<h1>最近文章</h1>' + listing(posts))
     cloud = []
     largest = max((len(items) for items in groups['tags'].values()), default=1)
     for name, items in sorted(groups['tags'].items(), key=lambda term: (-len(term[1]), term[0])):
@@ -207,7 +203,7 @@ def build(out, temp):
     for name, items in sorted(groups['archive'].items(), reverse=True):
         sections.append(f'<h2 id="{escape(name)}">{escape(name)}</h2>' + listing(sorted(items, key=lambda post: post['date'], reverse=True)))
     page(out, 'archive', '归档', '<h1>归档</h1>' + ''.join(sections))
-    page(out, 'search', '搜索', f'<h1>搜索</h1><label>搜索标题和正文<br><input type="search"></label><p id="status" role="status"></p><ul id="results"></ul><script src="{BASE}/assets/search.js"></script>')
+    page(out, 'search', '搜索', f'<h1>搜索</h1><label>搜索标题和正文<br><input type="search"></label><p id="status" role="status"></p><ul id="results" class="post-list"></ul><template id="search-posts">{listing(posts)}</template><script src="{BASE}/assets/search.js"></script>')
     (out / 'search.json').write_text(json.dumps(posts, ensure_ascii=False))
 
 
