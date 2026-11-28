@@ -98,6 +98,22 @@ def listing(posts):
     return '<ul>' + ''.join(f'<li><time>{p["date"]}</time>　<a href="{p["url"]}">{escape(p["title"])}</a></li>' for p in posts) + '</ul>'
 
 
+def home_listing(posts):
+    items = []
+    for post in posts:
+        tags = ''.join(
+            f'<a href="{BASE}/tags/{term_slug(name)}/">{escape(name)}</a>'
+            for name in post['tags']
+        )
+        items.append(
+            f'<li><time datetime="{post["date"]}">{post["date"]}</time><div>'
+            f'<h2><a href="{post["url"]}">{escape(post["title"])}</a></h2>'
+            f'<div class="home-tags">{tags}</div>'
+            f'<p class="home-description">{escape(post["description"])}</p></div></li>'
+        )
+    return '<ul class="home-posts">' + ''.join(items) + '</ul>'
+
+
 def build(out, temp):
     if not (CONTENT / 'posts').is_dir():
         raise ValueError(f'{CONTENT}: 内容仓库缺少 posts/ 目录')
@@ -123,7 +139,9 @@ def build(out, temp):
         title = plain(meta['title'])
         created = date.fromisoformat(plain(meta['date'])).isoformat() if 'date' in meta else creation_date(src)
         dest = Path('posts') / src.parent.name
-        post = dict(title=title, date=created, url=BASE + '/' + quote(dest.as_posix()) + '/', body='')
+        description = plain(meta['description']) if 'description' in meta else ''
+        post = dict(title=title, date=created, url=BASE + '/' + quote(dest.as_posix()) + '/',
+                    body='', description=description, tags=[])
         posts.append(post)
         labels = []
         for key in ('tags', 'categories'):
@@ -131,6 +149,8 @@ def build(out, temp):
             if values['t'] != 'MetaList':
                 raise ValueError(f'{src}: {key} 应为列表')
             names = list(dict.fromkeys(map(plain, values['c'])))
+            if key == 'tags':
+                post['tags'] = names
             for name in names:
                 groups[key][name].append(post)
             if names:
@@ -160,7 +180,7 @@ def build(out, temp):
             before, end, after = body.rpartition('</article>')
             body = before + '<nav class="neighbors" aria-label="相邻文章">' + ''.join(links) + '</nav>' + end + after
         page(out, dest, post['title'], body)
-    page(out, '', '最近文章', '<h1>最近文章</h1>' + listing(posts))
+    page(out, '', '最近文章', '<h1>最近文章</h1>' + home_listing(posts))
     cloud = []
     largest = max((len(items) for items in groups['tags'].values()), default=1)
     for name, items in sorted(groups['tags'].items(), key=lambda term: (-len(term[1]), term[0])):
