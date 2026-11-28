@@ -141,9 +141,15 @@ def paginated_listing(out, path, title, intro, posts, render=listing):
                 return f'<a aria-label="{label}"{relation} href="{href(target)}">{escape(symbol)}</a>'
             navigation.append(control('第一页', '<<', 1, number > 1))
             navigation.append(control('上一页', '<', number - 1, number > 1, 'prev'))
-            for target in range(1, total + 1):
+            first_number = max(1, number - 3)
+            last_number = min(total, number + 3)
+            if first_number > 1:
+                navigation.append('<span class="pagination-gap" aria-label="省略页码">…</span>')
+            for target in range(first_number, last_number + 1):
                 current = ' aria-current="page"' if target == number else ''
                 navigation.append(f'<a aria-label="第 {target} 页"{current} href="{href(target)}">{target}</a>')
+            if last_number < total:
+                navigation.append('<span class="pagination-gap" aria-label="省略页码">…</span>')
             navigation.append(control('下一页', '>', number + 1, number < total, 'next'))
             navigation.append(control('最后一页', '>>', total, number < total))
         pager = '<nav class="pagination" aria-label="文章分页">' + ''.join(navigation) + '</nav>' if navigation else ''

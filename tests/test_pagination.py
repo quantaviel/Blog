@@ -31,7 +31,7 @@ class PaginationTest(unittest.TestCase):
                 (post / 'index.md').write_text(
                     f'---\ntitle: 文章{number}\ndate: 2024-01-{number + 1:02}\n'
                     'tags: [共同标签]\ncategories: [共同分类]\n---\n正文', encoding='utf-8')
-            for size, base in [(None, ''), (4, '/journal'), (11, '')]:
+            for size, base in [(None, ''), (4, '/journal'), (11, ''), (1, '/journal')]:
                 with self.subTest(size=size, base=base):
                     config = json.loads((ROOT / 'examples/site.json').read_text())
                     config.pop('posts_per_page', None)
@@ -60,14 +60,17 @@ class PaginationTest(unittest.TestCase):
                             numbered = [a for a in parser.links if a.get('aria-label', '').startswith('第 ')]
                             if total > 1:
                                 self.assertEqual([a['aria-label'] for a in numbered],
-                                                 [f'第 {n} 页' for n in range(1, total + 1)])
+                                                 [f'第 {n} 页' for n in range(max(1, number - 3), min(total, number + 3) + 1)])
+                                html = (output / current / 'index.html').read_text()
+                                self.assertEqual(html.count('class="pagination-gap"'),
+                                                 int(number - 3 > 1) + int(number + 3 < total))
                                 self.assertEqual([a['aria-label'] for a in numbered if a.get('aria-current') == 'page'],
                                                  [f'第 {number} 页'])
                                 last = next((a for a in parser.links if a.get('aria-label') == '最后一页'), None)
                                 first = next((a for a in parser.links if a.get('aria-label') == '第一页'), None)
                                 self.assertEqual(first is not None, number > 1)
                                 self.assertEqual(last is not None, number < total)
-                                for n, link in enumerate(numbered, 1):
+                                for n, link in zip(range(max(1, number - 3), min(total, number + 3) + 1), numbered):
                                     destination = start if n == 1 else start / 'page' / str(n)
                                     relative_path = destination.as_posix()
                                     expected = base + '/' + (relative_path + '/' if relative_path != '.' else '')

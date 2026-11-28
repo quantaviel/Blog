@@ -30,9 +30,20 @@ function showPage(number) {
   }
   pagination.append(button('第一页', '<<', 1, number === 1));
   pagination.append(button('上一页', '<', number - 1, number === 1));
-  for (let target = 1; target <= total; target++) {
+  function gap() {
+    const marker = document.createElement('span');
+    marker.className = 'pagination-gap';
+    marker.setAttribute('aria-label', '省略页码');
+    marker.textContent = '…';
+    pagination.append(marker);
+  }
+  const first = Math.max(1, number - 3);
+  const last = Math.min(total, number + 3);
+  if (first > 1) gap();
+  for (let target = first; target <= last; target++) {
     pagination.append(button(`第 ${target} 页`, String(target), target));
   }
+  if (last < total) gap();
   pagination.append(button('下一页', '>', number + 1, number === total));
   pagination.append(button('最后一页', '>>', total, number === total));
 }
