@@ -36,7 +36,7 @@ class TagNavigationTest(unittest.TestCase):
                 (folder / "index.md").write_text(
                     f"---\ntitle: {title}\ndate: {created}\ntags: "
                     + json.dumps(tags, ensure_ascii=False) + "\ncategories: "
-                    + json.dumps(tags, ensure_ascii=False) + "\n---\n正文",
+                    + json.dumps(tags[:1], ensure_ascii=False) + "\n---\n正文",
                     encoding="utf-8",
                 )
             for base in ("", "/journal"):
@@ -71,7 +71,7 @@ class TagNavigationTest(unittest.TestCase):
                     category_index = (output / "categories" / "index.html").read_text()
                     links.feed(category_index)
                     categories = {item["id"]: item for item in links.items if "id" in item}
-                    self.assertEqual(set(categories), {"数学", "../", "C++/C#"})
+                    self.assertEqual(set(categories), {"数学"})
                     self.assertNotIn("较早文章", category_index)
                     self.assertNotIn("较新文章", category_index)
                     for name, category in categories.items():
@@ -88,6 +88,33 @@ class TagNavigationTest(unittest.TestCase):
                         self.assertIn(f'href="{category["href"]}"', article)
                     for tag in tags.values():
                         self.assertIn(f'href="{tag["href"]}"', article)
+
+    def test_single_category_validation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            post = root / 'content/posts/sample'
+            post.mkdir(parents=True)
+            env = dict(os.environ, BLOG_CONTENT_DIR=str(root / 'content'),
+                       BLOG_OUTPUT_DIR=str(root / 'output'))
+            for key in ('BLOG_CONFIG', 'BLOG_ASSETS_DIR', 'BLOG_BASE_PATH'):
+                env.pop(key, None)
+            for categories, valid in [(None, True), ([], True), (['数学'], True),
+                                      (['数学', '学习笔记'], False)]:
+                with self.subTest(categories=categories):
+                    metadata = '' if categories is None else 'categories: ' + json.dumps(categories, ensure_ascii=False) + '\n'
+                    (post / 'index.md').write_text(
+                        '---\ntitle: 单分类测试\ndate: 2024-01-01\n'
+                        'tags: [数学, 分析, 学习笔记]\n' + metadata + '---\n正文', encoding='utf-8')
+                    result = subprocess.run([sys.executable, str(ROOT / 'build.py')],
+                                            env=env, text=True, capture_output=True)
+                    if valid:
+                        self.assertEqual(result.returncode, 0, result.stderr)
+                    else:
+                        self.assertNotEqual(result.returncode, 0)
+                        self.assertIn('sample/index.md', result.stderr)
+                        self.assertIn('最多只能有一个分类', result.stderr)
+                        # Failed builds must not replace the last successful site.
+                        self.assertTrue((root / 'output/index.html').is_file())
 
 
 if __name__ == "__main__":

@@ -188,6 +188,8 @@ def build(out, temp):
             if values['t'] != 'MetaList':
                 raise ValueError(f'{src}: {key} 应为列表')
             names = list(dict.fromkeys(map(plain, values['c'])))
+            if key == 'categories' and len(names) > 1:
+                raise ValueError(f'{src}: 每篇文章最多只能有一个分类（categories），请将其他分类移至 tags 或删除')
             if key == 'tags':
                 post['tags'] = names
             for name in names:
