@@ -32,7 +32,7 @@ class ThemesTest(unittest.TestCase):
                     '---\ntitle: "**标题** & &lt;测试&gt;"\n'
                     f'date: 2024-01-0{number + 1}\n'
                     'description: "说明 &lt;script&gt;alert(1)&lt;/script&gt;"\n'
-                    'tags: ["C++/C#", "../"]\ncategories: ["技术"]\n---\n\n'
+                    'tags: ["C++/C#", "../"]\ncategories: 技术\n---\n\n'
                     + ('## 小节\n\n' if number != 1 else '')
                     + '唯一正文 $x^2$\n\n```python\nprint(1)\n```\n\n'
                     '| A | B |\n|---|---|\n| 1 | 2 |\n\n![配图](image.svg)',

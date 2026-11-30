@@ -1,7 +1,7 @@
 ---
 title: 第一篇文章
 tags: [随笔]
-categories: [生活]
+categories: 生活
 ---
 
 ## 开始写作

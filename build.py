@@ -184,12 +184,20 @@ def build(out, temp):
         posts.append(post)
         terms = {}
         for key in ('tags', 'categories'):
-            values = meta.get(key, {'t': 'MetaList', 'c': []})
-            if values['t'] != 'MetaList':
-                raise ValueError(f'{src}: {key} 应为列表')
-            names = list(dict.fromkeys(map(plain, values['c'])))
-            if key == 'categories' and len(names) > 1:
-                raise ValueError(f'{src}: 每篇文章最多只能有一个分类（categories），请将其他分类移至 tags 或删除')
+            if key == 'categories':
+                value = meta.get(key)
+                if value is None:
+                    names = []
+                else:
+                    if value['t'] not in ('MetaInlines', 'MetaString'):
+                        raise ValueError(f'{src}: categories 应为单个字符串，例如 categories: 数学；不支持列表')
+                    category = (value['c'] if value['t'] == 'MetaString' else plain(value)).strip()
+                    names = [category] if category else []
+            else:
+                values = meta.get(key, {'t': 'MetaList', 'c': []})
+                if values['t'] != 'MetaList':
+                    raise ValueError(f'{src}: {key} 应为列表')
+                names = list(dict.fromkeys(map(plain, values['c'])))
             if key == 'tags':
                 post['tags'] = names
             for name in names:

@@ -2,7 +2,7 @@
 title: 博客写作示例
 date: 2026-11-28
 tags: [Markdown, 数学]
-categories: [写作]
+categories: 写作
 ---
 
 ## 数学公式

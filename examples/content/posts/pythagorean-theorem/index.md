@@ -2,7 +2,7 @@
 title: 勾股定理的面积证明
 date: 2026-11-27
 tags: [数学, 几何]
-categories: [数学]
+categories: 数学
 ---
 
 ## 拼成正方形

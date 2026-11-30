@@ -76,7 +76,7 @@ git push -u origin main
 ---
 title: 第一篇文章
 tags: [笔记, 数学]
-categories: [学习]
+categories: 学习
 ---
 
 ## 勾股定理
@@ -86,7 +86,7 @@ categories: [学习]
 ![示意图](figure.png)
 ~~~
 
-title 必填，tags、categories 为可选列表。tags 可以填写多个标签；categories 最多只能填写一个分类（例如 categories: [学习]），也可以省略或写为空列表。填写多个不同分类会导致构建失败，错误信息会指出文章路径。date 可以填写 YYYY-MM-DD，也可以省略。
+title 必填，tags 为可选列表，可填写多个标签。categories 为可选的单个字符串，例如 categories: 学习；省略、留空或填写空字符串表示未分类，不再支持列表写法（包括只有一项的列表）。类型错误会导致构建失败，错误信息会指出文章路径。date 可以填写 YYYY-MM-DD，也可以省略。
 
 - 显式 date 始终优先，适合迁移旧文章和手动指定创建日期。
 - 省略时使用文章首次加入 Git 的作者时间，按站点 timezone 转为日期。

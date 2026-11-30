@@ -36,7 +36,7 @@ class TagNavigationTest(unittest.TestCase):
                 (folder / "index.md").write_text(
                     f"---\ntitle: {title}\ndate: {created}\ntags: "
                     + json.dumps(tags, ensure_ascii=False) + "\ncategories: "
-                    + json.dumps(tags[:1], ensure_ascii=False) + "\n---\n正文",
+                    + json.dumps(tags[0], ensure_ascii=False) + "\n---\n正文",
                     encoding="utf-8",
                 )
             for base in ("", "/journal"):
@@ -98,8 +98,9 @@ class TagNavigationTest(unittest.TestCase):
                        BLOG_OUTPUT_DIR=str(root / 'output'))
             for key in ('BLOG_CONFIG', 'BLOG_ASSETS_DIR', 'BLOG_BASE_PATH'):
                 env.pop(key, None)
-            for categories, valid in [(None, True), ([], True), (['数学'], True),
-                                      (['数学', '学习笔记'], False)]:
+            for categories, valid in [(None, True), ('', True), ('数学', True),
+                                      ('C++/C#', True), ([], False), (['数学'], False),
+                                      (['数学', '学习笔记'], False), (True, False), ({'a': 'b'}, False)]:
                 with self.subTest(categories=categories):
                     metadata = '' if categories is None else 'categories: ' + json.dumps(categories, ensure_ascii=False) + '\n'
                     (post / 'index.md').write_text(
@@ -112,7 +113,7 @@ class TagNavigationTest(unittest.TestCase):
                     else:
                         self.assertNotEqual(result.returncode, 0)
                         self.assertIn('sample/index.md', result.stderr)
-                        self.assertIn('最多只能有一个分类', result.stderr)
+                        self.assertIn('categories 应为单个字符串', result.stderr)
                         # Failed builds must not replace the last successful site.
                         self.assertTrue((root / 'output/index.html').is_file())
 

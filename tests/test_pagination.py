@@ -30,7 +30,7 @@ class PaginationTest(unittest.TestCase):
                 post.mkdir(parents=True)
                 (post / 'index.md').write_text(
                     f'---\ntitle: 文章{number}\ndate: 2024-01-{number + 1:02}\n'
-                    'tags: [共同标签]\ncategories: [共同分类]\n---\n正文', encoding='utf-8')
+                    'tags: [共同标签]\ncategories: 共同分类\n---\n正文', encoding='utf-8')
             for size, base in [(None, ''), (4, '/journal'), (11, ''), (1, '/journal')]:
                 with self.subTest(size=size, base=base):
                     config = json.loads((ROOT / 'examples/site.json').read_text())

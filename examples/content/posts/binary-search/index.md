@@ -2,7 +2,7 @@
 title: 二分查找的区间
 date: 2025-12-31
 tags: [算法, 数学]
-categories: [计算机科学]
+categories: 计算机科学
 ---
 
 ## 在有序数组中查找
