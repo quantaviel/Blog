@@ -1,4 +1,4 @@
-# Markdown 博客与 Quark
+# Quark
 
 文章与配图放在独立的内容仓库；本仓库维护站点生成器、部署工具，以及创建和上传文章的 Quark CLI / VS Code 扩展。
 
@@ -20,8 +20,8 @@
 需要 Python 3.9+、Git、Pandoc 3.x。以下命令从克隆仓库开始，在 `generator/` 中安装依赖并构建：
 
 ~~~bash
-git clone https://github.com/quantaviel/Blog.git blog-generator
-cd blog-generator/generator
+git clone https://github.com/quantaviel/Quark.git quark
+cd quark/generator
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt

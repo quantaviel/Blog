@@ -28,8 +28,8 @@
 需要 Python 3.9+、Pandoc 3.x、Jinja2，以及用于读取文章历史的 Git。
 
 ~~~bash
-git clone https://github.com/quantaviel/Blog.git blog-generator
-cd blog-generator/generator
+git clone https://github.com/quantaviel/Quark.git quark
+cd quark/generator
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt

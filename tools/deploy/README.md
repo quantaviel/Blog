@@ -12,7 +12,7 @@
 sudo apt-get update
 sudo apt-get install -y git python3 python3-jinja2 pandoc nginx
 sudo useradd --create-home --shell /bin/bash blog-deploy
-sudo git clone https://github.com/quantaviel/Blog.git /opt/blog-generator
+sudo git clone https://github.com/quantaviel/Quark.git /opt/blog-generator
 sudo git -C /opt/blog-generator checkout --detach origin/main
 sudo install -d -m 755 /etc/blog /etc/blog/assets
 sudo cp /opt/blog-generator/generator/examples/site.json /etc/blog/site.json
