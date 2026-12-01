@@ -8,7 +8,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[3] / "generator"
+PUBLISH = Path(__file__).resolve().parents[1] / "publish.py"
 
 
 class PublicationTest(unittest.TestCase):
@@ -66,7 +67,7 @@ class PublicationTest(unittest.TestCase):
         env = dict(os.environ)
         env.pop("SSH_ORIGINAL_COMMAND", None)
         return subprocess.Popen(
-            [sys.executable, str(ROOT / "deploy" / "publish.py"),
+            [sys.executable, str(PUBLISH),
              str(self.config_path), "--commit", commit],
             env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, umask=0o077,
         )

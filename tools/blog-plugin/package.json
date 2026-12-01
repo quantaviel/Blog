@@ -1,0 +1,126 @@
+{
+  "name": "quark-upload",
+  "displayName": "Quark",
+  "description": "新建博客文章，一键生成提交消息并上传到 GitHub。",
+  "version": "0.5.0",
+  "publisher": "quantaviel",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "SCM Providers",
+    "Other"
+  ],
+  "main": "./src/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "extensionDependencies": [
+    "vscode.git"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/quantaviel/Blog.git",
+    "directory": "tools/blog-plugin"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "quark.newArticle",
+        "title": "Quark: 新建文章",
+        "icon": "$(new-file)",
+        "enablement": "isWorkspaceTrusted && gitOpenRepositoryCount != 0"
+      },
+      {
+        "command": "quark.upload",
+        "title": "Quark: 一键上传",
+        "icon": "$(cloud-upload)",
+        "enablement": "isWorkspaceTrusted && gitOpenRepositoryCount != 0"
+      },
+      {
+        "command": "quark.showOutput",
+        "title": "Quark: 查看日志",
+        "icon": "$(output)"
+      }
+    ],
+    "menus": {
+      "scm/title": [
+        {
+          "command": "quark.upload",
+          "when": "scmProvider == git",
+          "group": "navigation@1"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "quark.newArticle",
+          "when": "view == quark.repositories",
+          "group": "navigation@0"
+        },
+        {
+          "command": "quark.upload",
+          "when": "view == quark.repositories",
+          "group": "navigation@1"
+        },
+        {
+          "command": "quark.showOutput",
+          "when": "view == quark.repositories",
+          "group": "navigation@3"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "quark.newArticle",
+          "when": "view == quark.repositories && viewItem == quarkRepository",
+          "group": "inline@0"
+        },
+        {
+          "command": "quark.upload",
+          "when": "view == quark.repositories && viewItem == quarkRepository",
+          "group": "inline"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "quark",
+          "title": "Quark",
+          "icon": "media/quark.svg"
+        }
+      ]
+    },
+    "views": {
+      "quark": [
+        {
+          "id": "quark.repositories",
+          "name": "文章",
+          "icon": "media/quark.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "quark.repositories",
+        "contents": "打开文章所在的 Git 仓库，即可新建文章或上传。\n[打开文件夹](command:workbench.action.files.openFolder)"
+      }
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "package": "node scripts/package.js"
+  },
+  "devDependencies": {
+    "@vscode/vsce": "^3.7.0"
+  }
+}

@@ -1,4 +1,4 @@
-/public/
+/generator/public/
 __pycache__/
 .DS_Store
 
@@ -18,3 +18,5 @@ blog-actions-key
 content_key
 
 .venv/
+/tools/quark/dist/
+/tools/quark/build/

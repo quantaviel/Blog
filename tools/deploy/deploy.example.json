@@ -1,7 +1,7 @@
 {
   "content_repo": "git@github.com:YOUR_ACCOUNT/blog-content.git",
   "branch": "main",
-  "generator_dir": "/opt/blog-generator",
+  "generator_dir": "/opt/blog-generator/generator",
   "state_dir": "/var/lib/blog",
   "site_config": "/etc/blog/site.json",
   "assets_dir": "/etc/blog/assets",
