@@ -1,4 +1,4 @@
-"""Quark: create articles and upload changes using the repository's Git settings."""
+"""Scribune: create articles and upload changes using the repository's Git settings."""
 import argparse
 import contextlib
 import json
@@ -207,15 +207,15 @@ def upload(directory, notify=None):
     try:
         git(repo, 'push', '--set-upstream', remote, f'HEAD:{target}')
     except GitError as error:
-        raise GitError(f'推送失败，本地提交 {sha[:12]} 已保留；解决问题后重新运行 quark upload。\n{error}') from error
+        raise GitError(f'推送失败，本地提交 {sha[:12]} 已保留；解决问题后重新运行 scribune upload。\n{error}') from error
     event('uploaded', sha=sha, remote=remote, branch=target.removeprefix('refs/heads/'))
     print(f'已上传 {sha[:12]} → {remote}/{target.removeprefix("refs/heads/")}')
     print('推送成功；后续部署由仓库的 GitHub Actions 执行。')
 
 
 def main():
-    parser = argparse.ArgumentParser(description='quark — write, commit, push')
-    parser.add_argument('--version', action='version', version=f'quark {VERSION}')
+    parser = argparse.ArgumentParser(description='scribune — write, commit, push')
+    parser.add_argument('--version', action='version', version=f'scribune {VERSION}')
     commands = parser.add_subparsers(dest='command', required=True)
     upload_parser = commands.add_parser('upload', help='自动暂存、生成提交消息并推送到远端')
     upload_parser.add_argument('--repo', type=Path, default=Path.cwd(), help='Git 工作区目录（默认当前目录）')
@@ -246,8 +246,8 @@ if __name__ == '__main__':
     try:
         main()
     except (OSError, GitError) as error:
-        print(f'quark: {error}', file=sys.stderr)
+        print(f'scribune: {error}', file=sys.stderr)
         sys.exit(1)
     except KeyboardInterrupt:
-        print('\nquark: 已中断', file=sys.stderr)
+        print('\nscribune: 已中断', file=sys.stderr)
         sys.exit(130)

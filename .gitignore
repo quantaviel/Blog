@@ -18,5 +18,5 @@ blog-actions-key
 content_key
 
 .venv/
-/tools/quark/dist/
-/tools/quark/build/
+/tools/scribune/dist/
+/tools/scribune/build/

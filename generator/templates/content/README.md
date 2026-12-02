@@ -8,16 +8,16 @@
 
 生成器与站点配置由服务器单独维护。日常只需编辑 posts/，提交并推送。
 
-## 使用 Quark 创建与上传
+## 使用 Scribune 创建与上传
 
-安装生成器仓库提供的 `quark` 可执行文件后，在此仓库或其子目录中运行：
+安装生成器仓库提供的 `scribune` 可执行文件后，在此仓库或其子目录中运行：
 
 ```bash
-quark new my-article --title "我的文章"
+scribune new my-article --title "我的文章"
 # 编辑 posts/my-article/index.md 后上传
-quark upload
+scribune upload
 ```
 
 工具会暂存整个仓库的修改，自动生成提交消息并提交、推送；后续部署仍由 GitHub Actions 执行。已有 upstream 时使用该配置，否则推送到 origin 的当前同名分支。没有新修改时仍会推送已有本地提交，推送失败后可以解决问题再重试。
 
-新建文章时自动写入当天日期、空标签列表和空分类、描述；不会覆盖同名文章。VS Code 中可安装 Quark 插件，在独立侧边栏点击“新建文章”，创建后直接编辑，再点击“一键上传”。
+新建文章时自动写入当天日期、空标签列表和空分类、描述；不会覆盖同名文章。VS Code 中可安装 Scribune 插件，在独立侧边栏点击“新建文章”，创建后直接编辑，再点击“一键上传”。

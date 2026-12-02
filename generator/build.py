@@ -1,4 +1,4 @@
-"""Build the static blog using Pandoc and Python 3.9+."""
+"""Build a Scribune site using Pandoc and Python 3.9+."""
 import json
 import os
 import re

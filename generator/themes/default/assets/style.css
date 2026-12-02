@@ -1,7 +1,8 @@
 * { box-sizing: border-box }
 body { margin: 0; color: #242728; font: 17px/1.7 system-ui,sans-serif }
-header, main { max-width: 68rem; margin: auto; padding: 1rem }
+header, main, .site-footer { max-width: 68rem; margin: auto; padding: 1rem }
 header { border-bottom: 1px solid #ddd }
+.site-footer { border-top: 1px solid #ddd; color: #555; font-size: .85rem }
 nav a { margin-right: 1rem }
 a { color: #245887 }
 article { min-width: 0; overflow-wrap: anywhere; padding-bottom: clamp(4rem, 12vh, 8rem) }

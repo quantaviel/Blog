@@ -7,9 +7,9 @@ const { execFileSync } = require('node:child_process');
 const { createRequire } = require('node:module');
 
 exports.run = async function () {
-    const root = process.env.QUARK_TEST_REPO;
-    assert.ok(root, 'Set QUARK_TEST_REPO');
-    const extension = vscode.extensions.getExtension('quantaviel.quark-upload');
+    const root = process.env.SCRIBUNE_TEST_REPO;
+    assert.ok(root, 'Set SCRIBUNE_TEST_REPO');
+    const extension = vscode.extensions.getExtension('quantaviel.scribune');
     assert.ok(extension);
     const { sidebar } = await extension.activate();
     const api = (await vscode.extensions.getExtension('vscode.git').activate()).getAPI(1);
@@ -19,15 +19,15 @@ exports.run = async function () {
         if (!repo) await new Promise(resolve => setTimeout(resolve, 100));
     }
     assert.ok(repo, 'Git repository detected');
-    assert.equal(extension.packageJSON.displayName, 'Quark');
+    assert.equal(extension.packageJSON.displayName, 'Scribune');
     const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
-    const bundled = path.join(extension.extensionPath, 'bin', process.platform === 'win32' ? 'quark.exe' : 'quark');
+    const bundled = path.join(extension.extensionPath, 'bin', process.platform === 'win32' ? 'scribune.exe' : 'scribune');
     fs.accessSync(bundled, fs.constants.X_OK);
     assert.equal(extension.packageJSON.contributes.configuration, undefined, 'No executable path configuration required');
-    await vscode.commands.executeCommand('workbench.view.extension.quark');
-    await vscode.commands.executeCommand('quark.repositories.focus');
+    await vscode.commands.executeCommand('workbench.view.extension.scribune');
+    await vscode.commands.executeCommand('scribune.repositories.focus');
     const initialNode = sidebar.getChildren().find(item => item.rootUri.fsPath === root);
-    const createAction = sidebar.getChildren(initialNode).find(item => item.command?.command === 'quark.newArticle');
+    const createAction = sidebar.getChildren(initialNode).find(item => item.command?.command === 'scribune.newArticle');
     assert.ok(createAction, 'Sidebar exposes new article');
     const headBeforeCreate = git('rev-parse', 'HEAD');
     const stagedBeforeCreate = git('diff', '--cached', '--name-only');
@@ -66,12 +66,12 @@ exports.run = async function () {
     assert.equal(doc.isDirty, true);
     // Slow commit hook gives the actual SCM input time to display the generated message.
     fs.writeFileSync(path.join(root, '.git/hooks/pre-commit'), '#!/bin/sh\nsleep 2\n', { mode: 0o755 });
-    await vscode.commands.executeCommand('workbench.view.extension.quark');
-    await vscode.commands.executeCommand('quark.repositories.focus');
+    await vscode.commands.executeCommand('workbench.view.extension.scribune');
+    await vscode.commands.executeCommand('scribune.repositories.focus');
     const node = sidebar.getChildren().find(item => item.rootUri.fsPath === root);
     assert.ok(node, 'Sidebar lists the article repository');
     assert.match(node.description, /main/);
-    const uploadAction = sidebar.getChildren(node).find(item => item.command?.command === 'quark.upload');
+    const uploadAction = sidebar.getChildren(node).find(item => item.command?.command === 'scribune.upload');
     assert.ok(uploadAction, 'Sidebar exposes one-click upload');
     const uploading = vscode.commands.executeCommand(uploadAction.command.command, ...uploadAction.command.arguments);
     let filled = false;
@@ -94,8 +94,8 @@ exports.run = async function () {
     assert.match(fs.readFileSync(path.join(root, 'post.md'), 'utf8'), /Saved by plugin/);
     assert.equal(git('status', '--porcelain'), '');
     assert.match(sidebar.getChildren().find(item => item.id === node.id).description, /已上传/);
-    assert.ok(sidebar.getChildren(node).find(item => item.command?.command === 'quark.upload'), 'Upload re-enabled after completion');
-    assert.ok(sidebar.getChildren(node).find(item => item.command?.command === 'quark.newArticle'), 'New article re-enabled after completion');
+    assert.ok(sidebar.getChildren(node).find(item => item.command?.command === 'scribune.upload'), 'Upload re-enabled after completion');
+    assert.ok(sidebar.getChildren(node).find(item => item.command?.command === 'scribune.newArticle'), 'New article re-enabled after completion');
     assert.match(git('show', `HEAD:posts/${slug}/index.md`), /title: "新建测试文章"/);
-    console.log('QUARK_EXTENSION_TEST_PASSED');
+    console.log('SCRIBUNE_EXTENSION_TEST_PASSED');
 };

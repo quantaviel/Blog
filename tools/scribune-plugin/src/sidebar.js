@@ -2,7 +2,7 @@
 const vscode = require('vscode');
 const path = require('node:path');
 
-class QuarkSidebar {
+class ScribuneSidebar {
     constructor(git, busy) {
         this.git = git;
         this.busy = busy;
@@ -36,21 +36,21 @@ class QuarkSidebar {
             const upload = new vscode.TreeItem(processing ? '处理中…' : '一键上传');
             upload.iconPath = new vscode.ThemeIcon(processing ? 'loading~spin' : 'cloud-upload');
             upload.tooltip = '保存此仓库文件，自动生成提交消息、提交并推送';
-            if (!processing) upload.command = { command: 'quark.upload', title: '一键上传', arguments: [{ rootUri: item.rootUri }] };
+            if (!processing) upload.command = { command: 'scribune.upload', title: '一键上传', arguments: [{ rootUri: item.rootUri }] };
             const create = new vscode.TreeItem('新建文章');
             create.iconPath = new vscode.ThemeIcon('new-file');
             create.tooltip = '输入标题和文章目录名，创建并打开 Markdown 文章';
-            if (!processing) create.command = { command: 'quark.newArticle', title: '新建文章', arguments: [{ rootUri: item.rootUri }] };
+            if (!processing) create.command = { command: 'scribune.newArticle', title: '新建文章', arguments: [{ rootUri: item.rootUri }] };
             const logs = new vscode.TreeItem('查看日志');
             logs.iconPath = new vscode.ThemeIcon('output');
-            logs.command = { command: 'quark.showOutput', title: '查看日志' };
+            logs.command = { command: 'scribune.showOutput', title: '查看日志' };
             return [create, upload, logs];
         }
         return this.git.repositories.map(repo => {
             const node = new vscode.TreeItem(path.basename(repo.rootUri.fsPath), vscode.TreeItemCollapsibleState.Expanded);
             node.rootUri = repo.rootUri;
             node.id = repo.rootUri.toString();
-            node.contextValue = 'quarkRepository';
+            node.contextValue = 'scribuneRepository';
             node.iconPath = new vscode.ThemeIcon('repo');
             const state = this.states.get(node.id) || '就绪';
             node.description = `${repo.state.HEAD?.name || '未检出分支'} · ${state}`;
@@ -65,4 +65,4 @@ class QuarkSidebar {
         this.changed.dispose();
     }
 }
-module.exports = { QuarkSidebar };
+module.exports = { ScribuneSidebar };

@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY = [os.environ['QUARK_BINARY']] if os.environ.get('QUARK_BINARY') else [sys.executable, str(ROOT / 'quark.py')]
+ENTRY = [os.environ['SCRIBUNE_BINARY']] if os.environ.get('SCRIBUNE_BINARY') else [sys.executable, str(ROOT / 'scribune.py')]
 
 
 class UploadTest(unittest.TestCase):
@@ -22,8 +22,8 @@ class UploadTest(unittest.TestCase):
         self.env = dict(os.environ, GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
         self.run_git('init', '--bare', str(self.remote), cwd=self.root)
         self.run_git('init', '-b', 'main', str(self.repo), cwd=self.root)
-        self.run_git('config', 'user.name', 'Quark Test')
-        self.run_git('config', 'user.email', 'quark@example.invalid')
+        self.run_git('config', 'user.name', 'Scribune Test')
+        self.run_git('config', 'user.email', 'scribune@example.invalid')
         self.run_git('remote', 'add', 'origin', str(self.remote))
         self.write('posts/first/index.md', 'first article')
         self.write('posts/deleted/index.md', 'old article')
@@ -104,10 +104,10 @@ class UploadTest(unittest.TestCase):
         self.write('posts/first/index.md', '---\ntitle: "暂存文章"\n---\n' + '\n'.join('暂存正文' + str(i) + 'x' * 300 for i in range(10)))
         self.run_git('add', '.')
         self.write('posts/first/index.md', '---\ntitle: "尚未暂存的标题"\n---\n尚未暂存的正文')
-        spec = importlib.util.spec_from_file_location('quark', ROOT / 'quark.py')
-        quark = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(quark)
-        message = quark.commit_message(self.repo)
+        spec = importlib.util.spec_from_file_location('scribune', ROOT / 'scribune.py')
+        scribune = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(scribune)
+        message = scribune.commit_message(self.repo)
         self.assertIn('文章：暂存文章', message)
         self.assertNotIn('尚未暂存', message)
         additions = [line for line in message.splitlines() if line.startswith('    + ')]

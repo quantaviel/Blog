@@ -10,7 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 GENERATOR = ROOT.parents[1] / "generator"
-ENTRY = [os.environ['QUARK_BINARY']] if os.environ.get('QUARK_BINARY') else [sys.executable, str(ROOT / 'quark.py')]
+ENTRY = [os.environ['SCRIBUNE_BINARY']] if os.environ.get('SCRIBUNE_BINARY') else [sys.executable, str(ROOT / 'scribune.py')]
 
 
 class NewArticleTest(unittest.TestCase):

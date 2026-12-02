@@ -18,6 +18,7 @@
 <nav aria-label="站点导航">{% for item in navigation %}<a href="{{ item.url }}">{{ item.label }}</a>{% endfor %}</nav>
 </header>
 <main>{% block content %}{% endblock %}</main>
+<footer class="site-footer">Powered by <a href="https://github.com/quantaviel/Scribune">Scribune</a></footer>
 </div>
 {% block scripts %}{% endblock %}
 </body>

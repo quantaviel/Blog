@@ -1,4 +1,4 @@
-# 部署工具
+# Scribune 部署工具
 
 内容仓库的 GitHub Actions 向服务器发送提交 SHA，本工具拉取完整历史，调用固定版本的[生成器](../../generator/README.md)构建，并原子切换线上目录。返回[仓库说明](../../README.md)。
 
@@ -12,7 +12,7 @@
 sudo apt-get update
 sudo apt-get install -y git python3 python3-jinja2 pandoc nginx
 sudo useradd --create-home --shell /bin/bash blog-deploy
-sudo git clone https://github.com/quantaviel/Quark.git /opt/blog-generator
+sudo git clone https://github.com/quantaviel/Scribune.git /opt/blog-generator
 sudo git -C /opt/blog-generator checkout --detach origin/main
 sudo install -d -m 755 /etc/blog /etc/blog/assets
 sudo cp /opt/blog-generator/generator/examples/site.json /etc/blog/site.json
@@ -159,7 +159,7 @@ python3 -m unittest discover -s tools/deploy/tests
 | `build.py`、`requirements.txt`、`assets/`、`themes/`、`math.lua`、`line-numbers.lua` | `generator/` 下的同名文件或目录 |
 | `examples/`、`templates/content/`、`public/` | `generator/` 下的同名目录 |
 | `deploy/` | `tools/deploy/` |
-| `quark.py`、`quark.spec`、`requirements-build.txt`、`build/`、`dist/` | `tools/quark/` 下的同名文件或目录 |
-| `blog-plugin/` | `tools/blog-plugin/`，VSIX 产物位于其 `dist/` |
+| `quark.py`、`quark.spec`、`requirements-build.txt`、`build/`、`dist/` | `tools/scribune/`，入口和打包文件改为 `scribune.py`、`scribune.spec` |
+| `blog-plugin/` | `tools/scribune-plugin/`，VSIX 产物位于其 `dist/` |
 
 内容仓库、`/etc/blog/site.json`、`state_dir`、已安装的 Nginx 配置、GitHub Secrets 与工作流参数不受目录调整影响。网页仍使用原有 `/assets/`、`/theme/` 和文章 URL；它们不会增加 `generator/` 前缀。本地开发应按各组件文档使用新路径重新构建二进制和扩展。

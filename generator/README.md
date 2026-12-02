@@ -1,4 +1,4 @@
-# 站点生成器
+# Scribune 站点生成器
 
 本目录维护站点生成器、主题和共用资源。文章与配图放在独立的内容仓库，日常只需编辑文章并推送。返回[仓库说明](../README.md)，部署配置见[部署工具](../tools/deploy/README.md)。
 
@@ -28,8 +28,8 @@
 需要 Python 3.9+、Pandoc 3.x、Jinja2，以及用于读取文章历史的 Git。
 
 ~~~bash
-git clone https://github.com/quantaviel/Quark.git quark
-cd quark/generator
+git clone https://github.com/quantaviel/Scribune.git scribune
+cd scribune/generator
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt

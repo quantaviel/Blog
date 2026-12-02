@@ -1,6 +1,6 @@
 {
-  "name": "quark-upload",
-  "displayName": "Quark",
+  "name": "scribune",
+  "displayName": "Scribune",
   "description": "新建博客文章，一键生成提交消息并上传到 GitHub。",
   "version": "0.5.0",
   "publisher": "quantaviel",
@@ -30,63 +30,63 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/quantaviel/Quark.git",
-    "directory": "tools/blog-plugin"
+    "url": "https://github.com/quantaviel/Scribune.git",
+    "directory": "tools/scribune-plugin"
   },
   "contributes": {
     "commands": [
       {
-        "command": "quark.newArticle",
-        "title": "Quark: 新建文章",
+        "command": "scribune.newArticle",
+        "title": "Scribune: 新建文章",
         "icon": "$(new-file)",
         "enablement": "isWorkspaceTrusted && gitOpenRepositoryCount != 0"
       },
       {
-        "command": "quark.upload",
-        "title": "Quark: 一键上传",
+        "command": "scribune.upload",
+        "title": "Scribune: 一键上传",
         "icon": "$(cloud-upload)",
         "enablement": "isWorkspaceTrusted && gitOpenRepositoryCount != 0"
       },
       {
-        "command": "quark.showOutput",
-        "title": "Quark: 查看日志",
+        "command": "scribune.showOutput",
+        "title": "Scribune: 查看日志",
         "icon": "$(output)"
       }
     ],
     "menus": {
       "scm/title": [
         {
-          "command": "quark.upload",
+          "command": "scribune.upload",
           "when": "scmProvider == git",
           "group": "navigation@1"
         }
       ],
       "view/title": [
         {
-          "command": "quark.newArticle",
-          "when": "view == quark.repositories",
+          "command": "scribune.newArticle",
+          "when": "view == scribune.repositories",
           "group": "navigation@0"
         },
         {
-          "command": "quark.upload",
-          "when": "view == quark.repositories",
+          "command": "scribune.upload",
+          "when": "view == scribune.repositories",
           "group": "navigation@1"
         },
         {
-          "command": "quark.showOutput",
-          "when": "view == quark.repositories",
+          "command": "scribune.showOutput",
+          "when": "view == scribune.repositories",
           "group": "navigation@3"
         }
       ],
       "view/item/context": [
         {
-          "command": "quark.newArticle",
-          "when": "view == quark.repositories && viewItem == quarkRepository",
+          "command": "scribune.newArticle",
+          "when": "view == scribune.repositories && viewItem == scribuneRepository",
           "group": "inline@0"
         },
         {
-          "command": "quark.upload",
-          "when": "view == quark.repositories && viewItem == quarkRepository",
+          "command": "scribune.upload",
+          "when": "view == scribune.repositories && viewItem == scribuneRepository",
           "group": "inline"
         }
       ]
@@ -94,24 +94,24 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "quark",
-          "title": "Quark",
-          "icon": "media/quark.svg"
+          "id": "scribune",
+          "title": "Scribune",
+          "icon": "media/scribune.svg"
         }
       ]
     },
     "views": {
-      "quark": [
+      "scribune": [
         {
-          "id": "quark.repositories",
+          "id": "scribune.repositories",
           "name": "文章",
-          "icon": "media/quark.svg"
+          "icon": "media/scribune.svg"
         }
       ]
     },
     "viewsWelcome": [
       {
-        "view": "quark.repositories",
+        "view": "scribune.repositories",
         "contents": "打开文章所在的 Git 仓库，即可新建文章或上传。\n[打开文件夹](command:workbench.action.files.openFolder)"
       }
     ]
